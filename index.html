@@ -1252,7 +1252,7 @@ function renderAtv(){
     const s=prjSinais(p), pc=p.total?p.concluidas/p.total*100:0, pa=p.total?p.atrasadas/p.total*100:0;
     return `<div class="prjrow"><span>${p.area==="Pessoal"?"🏠":"💼"} <b>${p.nome}</b> <span class="kind">${p.status.toLowerCase()}</span></span>
       <span class="pbar" style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex"><i style="display:block;width:${pc}%;background:var(--good)"></i><i style="display:block;width:${pa}%;background:var(--crit)"></i></span>
-      <span class="chips">${s.semProx?`<span class="chip crit">sem próxima ação</span>`:""}${s.parado?`<span class="chip crit">parado ${p.diasSemAvanco}d</span>`:""}${p.semana?`<span class="chip good">+${p.semana} na semana</span>`:""}<span class="chip">${p.concluidas}/${p.total}</span></span></div>`;}).join("") : `<span class="muted">Nenhum projeto nesta visão.</span>`)
+      <span class="chips">${s.semProx?`<span class="chip crit">sem próxima ação</span>`:""}${s.parado?`<span class="chip crit">parado ${p.diasSemAvanco}d</span>`:""}${s.aguardando?`<span class="chip">⏳ aguardando terceiro</span>`:""}${p.semana?`<span class="chip good">+${p.semana} na semana</span>`:""}<span class="chip">${p.concluidas}/${p.total}</span></span></div>`;}).join("") : `<span class="muted">Nenhum projeto nesta visão.</span>`)
     + `<p style="margin-top:8px"><button type="button" class="btn" id="goPrj">Ver projetos em detalhe →</button></p>`;
   $("#goPrj").onclick=()=>{ atvVisao("projetos"); show("atividades"); };
   const orf=(ATV.semProjeto||[]).filter(x=>abas.includes(x.aba));
@@ -1517,7 +1517,7 @@ async function pedirStatus(aba,desc,status){
 
 // ================= PROJETOS (aba) =================
 const dataBR = k => k ? `${k.slice(8,10)}/${k.slice(5,7)}` : "";
-function prjSinais(p){ return { parado: p.status==="Ativo" && p.diasSemAvanco>=7, semProx: p.abertas===0 && ["Ativo","Sugerido"].includes(p.status) }; }
+function prjSinais(p){ return { aguardando: p.status==="Ativo" && !!p.aguardando, parado: p.status==="Ativo" && !p.aguardando && p.diasSemAvanco>=7, semProx: p.abertas===0 && ["Ativo","Sugerido"].includes(p.status) }; }
 function prjCard(p){
   const s=prjSinais(p), pc=p.total?p.concluidas/p.total*100:0, pa=p.total?p.atrasadas/p.total*100:0;
   const st=p.status==="Ativo"?"on":p.status==="Pausado"?"base":"warn";
