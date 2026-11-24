@@ -361,8 +361,8 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
   </header>
 
   <nav class="tabs" aria-label="Seções"><div class="tabs-in" role="tablist" id="tablist">
-    <button role="tab" data-t="minimo" aria-selected="true">Mínimo</button>
-    <button role="tab" data-t="hoje" aria-selected="false">Hoje</button>
+    <button role="tab" data-t="minimo" aria-selected="false" hidden>Mínimo</button>
+    <button role="tab" data-t="hoje" aria-selected="true">Hoje</button>
     <button role="tab" data-t="diario" aria-selected="false">Diário</button>
     <button role="tab" data-t="atividades" aria-selected="false">Atividades</button>
     <button role="tab" data-t="indicadores" aria-selected="false">Indicadores</button>
@@ -374,7 +374,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
   </div></nav>
 
   <!-- MÍNIMO (11/11): tela inicial da fase base · 4 itens + 1 frase · dia válido = 3 de 4 · laje acesa = 5 dias válidos -->
-  <section class="panel" id="p-minimo">
+  <section class="panel" id="p-minimo" hidden>
     <div class="sec-head"><h2 id="mTitle">Mínimo de hoje</h2><span class="eyebrow" id="mSub">fase base · 3 de 4 = dia válido</span></div>
     <div class="m-grid" id="mItens"></div>
     <div class="log">
@@ -390,7 +390,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
   </section>
 
   <!-- HOJE -->
-  <section class="panel" id="p-hoje" hidden>
+  <section class="panel" id="p-hoje">
     <div class="timers">
       <div class="tcard hero">
         <div class="nota-top">
@@ -689,7 +689,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Mede execução das táticas (hábitos T1–T10), não resultado. A semana em curso conta só os dias até ontem. Fonte: os mesmos registros da aba Ciclo.</p>
   </section>
 
-  <footer><b class="num">versão 11/11 · fase base (Mínimo + Obra reforço)</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <footer><b class="num">versão 24/11 · plano normal (Mínimo oculto)</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -892,7 +892,8 @@ function curWeekOf(d){ return d < START ? 0 : Math.min(13, Math.floor((d-START)/
 const tabs = [...document.querySelectorAll("#tablist button")];
 function show(t){ tabs.forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t))); document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!=="p-"+t); try{history.replaceState(null,"","#"+t);}catch(e){} if(t==="diario") abrirDiario(); }
 tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.t)));
-const h0 = location.hash.slice(1); show(tabs.some(b=>b.dataset.t===h0) ? h0 : "minimo");
+// aba Mínimo oculta desde 24/11 (fim da fase base): abre em Hoje
+const h0 = location.hash.slice(1); show(tabs.some(b=>b.dataset.t===h0&&!b.hidden) ? h0 : "hoje");
 
 // ================= CRONÔMETROS =================
 function schedule(dow){
@@ -940,7 +941,7 @@ function obraScores(tats){
   const tat=HABITOS.filter(h=>h.tatica && h.status==="ativo" && (!tats || tats.includes(h.tatica)));
   for(let w=1;w<=12;w++){
     // fase base: a laje mede tijolos (dias válidos) ÷ 5
-    if(!tats && w>=BASE_INI){ const ws0=new Date(START.getTime()+(w-1)*7*DAY); if(ws0>today0()){ out.push(null); continue; }
+    if(!tats && w>=BASE_INI && w<=BASE_FIM){ const ws0=new Date(START.getTime()+(w-1)*7*DAY); if(ws0>today0()){ out.push(null); continue; }
       out.push(Math.min(100,Math.round(baseSemana(w).filter(d=>d.ok).length/5*100))); continue; }
     const ws=new Date(START.getTime()+(w-1)*7*DAY); let s=0, pl=0;
     for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d>ontem) break; const k=key(d); tat.forEach(h=>{ if(aplica(h,k)){ pl++; s+=val(DIAS[k]?.[h.id]); } }); }
@@ -950,7 +951,7 @@ function obraScores(tats){
 }
 // ---------- Fase base (revisão de 11/11): a partir da S7 a laje mede a versão mínima ----------
 // 4 itens (hábitos já existentes): treino · meditação · leitura · sono (deitar até 22:30 → cama). Dia válido = 3 de 4. Laje acesa = 5 dias válidos.
-const BASE_INI=7, BASE_DATA="2026-11-11", FERIAS=["2026-11-13","2026-11-20"];
+const BASE_INI=7, BASE_FIM=8, BASE_DATA="2026-11-11", FERIAS=["2026-11-13","2026-11-20"];
 const M_ITENS=[["treino","🏃","Treino","conforme o plano"],["med","🧘","Meditação","5 min"],["leit","📖","Leitura","10 páginas"],["cama","🌙","Sono","deitar até 22:30"]];
 function mItensDia(k){ const x=DIAS[k]||{}, dom=new Date(k+"T12:00:00").getDay()===0;
   return M_ITENS.map(([id])=>id==="treino"&&dom?true:x[id]==="y"); }
@@ -990,7 +991,7 @@ const OB_FASES=[
   {n:"Fundação",de:1,ate:3,t:"Rotina e registro instalados: linha de base do sono, Big 3 diário, primeira revisão semanal."},
   {n:"Estrutura",de:4,ate:6,t:"As lajes não subiram: o sistema grande caiu inteiro (tudo ou nada). O diagnóstico de 11/11 reprojetou a obra."},
   {n:"Reforço",de:7,ate:8,t:"Fase base, com férias de 13 a 20/11: treino, meditação, leitura e sono. 3 de 4 = tijolo · 5 tijolos = laje acesa."},
-  {n:"Acabamento",de:9,ate:12,t:"Volta ao trabalho: entra um tema por semana (ver o dia, lista, academia direto, louça), só se a laje anterior acendeu."},
+  {n:"Acabamento",de:9,ate:12,t:"Fim da fase base (24/11): volta o plano normal, com todas as táticas. Fechar as metas e deixar o resultado visível. Entrega em 20/12."},
   {n:"Habite-se",de:13,ate:13,t:"Semana 13 (21 a 27/12): balanço, celebrar e escolher até 3 temas do Ciclo 2."}
 ];
 const svgEl=(tag,at,par,txt)=>{ const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in at) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; par.appendChild(e); return e; };
@@ -1007,11 +1008,12 @@ function renderObra(){
   // enquadramento: até a S6 mostra o feito; da S7 em diante, o que falta (hipótese da pequena área)
   const prontas=Math.min(cw,13)-1;
   // fase base: o mestre de obras fala em tijolos (dias válidos), sequência e "nunca falhe 2×"
-  const tij=cw>=BASE_INI&&cw<=12?baseSemana(cw):null, nTij=tij?tij.filter(d=>d.ok).length:0, seq=seqValidos();
+  const tij=cw>=BASE_INI&&cw<=BASE_FIM?baseSemana(cw):null, nTij=tij?tij.filter(d=>d.ok).length:0, seq=seqValidos();
   const ontemK=key(new Date(today0().getTime()-DAY)), hojeK2=key(today0());
-  const totTij=[];for(let w=BASE_INI;w<=Math.min(cw,12);w++) totTij.push(...baseSemana(w).filter(d=>d.ok));
+  const totTij=[];for(let w=BASE_INI;w<=Math.min(cw,BASE_FIM);w++) totTij.push(...baseSemana(w).filter(d=>d.ok));
   $("#obMsg").innerHTML = cw===13 ? "Obra entregue. Semana de <b>vistoria</b>: balanço e próximo ciclo."
     : cw<=6 ? (prontas===0?"Fundação pronta. <b>A 1ª laje</b> sobe agora.":`<b>${prontas} ${prontas===1?"laje":"lajes"}</b> de pé. Esta semana sobe a ${cw}ª.`)
+    : !tij ? `Faltam <b>${13-cw} ${13-cw===1?"laje":"lajes"}</b> para o habite-se. A viga de reforço segurou: plano normal de volta.`
     : nTij>=5 ? `Laje ${cw} <b>acesa</b> 🔆. Cada tijolo a mais agora é reforço.`
     : (!diaValido(ontemK)&&!diaValido(hojeK2)&&seq===0&&totTij.length) ? `Ontem faltou tijolo. <b>Nunca falhe 2×</b>: hoje 3 de 4 já basta.`
     : `<b>${nTij} de 5 tijolos</b> na laje ${cw}. ${5-nTij===1?"Falta 1":"Faltam "+(5-nTij)} para acender.`;
@@ -1038,7 +1040,7 @@ function renderObra(){
     const y=fy(i), v=sc[i-1], fut=i>cw, cur=i===cw, has=v!=null&&!fut, hi=has&&v>=85;
     svgEl("rect",{x:X,y,width:W,height:FH,fill:has?(hi?"var(--lit-soft)":"var(--surface)"):"transparent",stroke:cur?"var(--lit)":fut?"var(--idle)":"var(--plan)","stroke-width":cur?2.5:1.2,"stroke-dasharray":fut?"5 4":"none"},svg);
     if(has) svgEl("rect",{x:X,y:y+FH-4,width:W,height:4,fill:hi?"var(--lit)":"var(--plan)"},svg);
-    if(i>=BASE_INI){
+    if(i>=BASE_INI && i<=BASE_FIM){
       // fase base: 7 tijolos (um por dia) · cheio = dia válido · meio = 2 de 4
       const dd=fut?[]:baseSemana(i);
       for(let k=0;k<7;k++){ const d=dd[k], f=!d||d.fut, ok=d&&d.ok, meio=d&&!d.fut&&!d.ok&&d.n>=2;
@@ -1422,7 +1424,7 @@ async function salvarInd(k,id,bruto){
   const upd={[id]:v};
   // o horário de deitar marca sozinho o hábito "Deitou até 22:00"
   // desde a fase base (09/11) o limite do sono mínimo é 22:30
-  if(id==="deitar" && v) upd.cama = minInd(x,v) <= minInd(x,k>="2026-11-09"?"22:30":"22:00") ? "y" : "n";
+  if(id==="deitar" && v) upd.cama = minInd(x,v) <= minInd(x,k>="2026-11-09"&&k<="2026-11-22"?"22:30":"22:00") ? "y" : "n";
   const novo={...(DIAS[k]||{}),...upd}; DIAS[k]=novo; renderInd();
   try{ await setDoc(doc(db,"users",UID,"dias",k),{...upd, notaDia:notaDia(novo,k).nota},{merge:true});
     // horas de sono calculadas ficam gravadas no dia em que acordou (para a revisão e para o histórico)
