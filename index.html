@@ -229,6 +229,20 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .ob-stamp .v{font-family:var(--f-display);font-weight:700;font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .ob-stamp .here .v{color:var(--lit)}
 /* Mínimo (fase base) */
+/* Campeonato */
+.cp-top{display:grid;grid-template-columns:minmax(160px,1fr) 3fr;gap:12px}
+@media (max-width:600px){ .cp-top{grid-template-columns:1fr} }
+.cp-pos{font-family:var(--f-display);font-weight:800;font-size:2.6rem;line-height:1}
+.cp-t td,.cp-t th{padding:6px 8px;font-size:.88rem}
+.cp-t td:first-child{font-family:var(--f-mono);border-left:4px solid transparent}
+.cp-t tr.z-lib td:first-child{border-left-color:#2E7D4F} .cp-t tr.z-pre td:first-child{border-left-color:#5CBF84}
+.cp-t tr.z-sul td:first-child{border-left-color:#3C6E9F} .cp-t tr.z-reb td:first-child{border-left-color:#B3372E}
+.cp-t tr.eu{background:color-mix(in srgb,#D98B1F 18%,transparent);font-weight:700}
+.cp-t .f i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px}
+.cp-t .f i.V{background:var(--good)} .cp-t .f i.E{background:var(--idle)} .cp-t .f i.D{background:var(--crit)}
+.cp-lg{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--muted)}
+.cp-lg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cp-lg .z-lib{background:#2E7D4F} .cp-lg .z-pre{background:#5CBF84} .cp-lg .z-sul{background:#3C6E9F} .cp-lg .z-reb{background:#B3372E}
 .m-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .m-item{appearance:none;display:grid;gap:4px;justify-items:start;text-align:left;padding:18px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;min-height:112px}
 .m-item .ic{font-size:1.9rem;line-height:1}
@@ -371,6 +385,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <button role="tab" data-t="ciclo" aria-selected="false">Ciclo</button>
     <button role="tab" data-t="metodos" aria-selected="false">Métodos</button>
     <button role="tab" data-t="obra" aria-selected="false">Obra</button>
+    <button role="tab" data-t="campeonato" aria-selected="false">Campeonato</button>
   </div></nav>
 
   <!-- MÍNIMO (11/11): tela inicial da fase base · 4 itens + 1 frase · dia válido = 3 de 4 · laje acesa = 5 dias válidos -->
@@ -689,7 +704,19 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Mede execução das táticas (hábitos T1–T10), não resultado. A semana em curso conta só os dias até ontem. Fonte: os mesmos registros da aba Ciclo.</p>
   </section>
 
-  <footer><b class="num">versão 24/11 · plano normal (Mínimo oculto)</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <!-- CAMPEONATO (03/12): o ciclo como um Brasileirão de 38 rodadas; 12 semanas = 38 rodadas; pontos = execução semanal -->
+  <section class="panel" id="p-campeonato" hidden>
+    <div class="sec-head"><h2>Brasileirão do Ciclo 1</h2><span class="eyebrow" id="cpRod">—</span></div>
+    <div class="cp-top">
+      <div class="tcard"><span class="eyebrow">Sua posição</span><span class="cp-pos" id="cpPos">—</span><span class="muted" id="cpZona" style="font-size:.85rem"></span></div>
+      <div class="tcard"><span class="eyebrow">Narrador diz</span><p class="ob-msg" id="cpMsg" style="font-size:1.25rem">—</p><p class="muted" id="cpSub" style="font-size:.85rem;margin:0"></p></div>
+    </div>
+    <div class="tbl"><table class="cp-t"><thead><tr><th>#</th><th>Clube</th><th class="r">P</th><th class="r">J</th><th class="r">V</th><th class="r">E</th><th class="r">D</th><th class="r">%</th><th>Últimas</th></tr></thead><tbody id="cpBody"></tbody></table></div>
+    <div class="cp-lg"><span><i class="z-lib"></i>Libertadores (1–4)</span><span><i class="z-pre"></i>Pré-Libertadores (5–6)</span><span><i class="z-sul"></i>Sul-Americana (7–12)</span><span><i class="z-reb"></i>Rebaixamento (17–20)</span></div>
+    <p class="note">Simulação: as 12 semanas do ciclo equivalem às 38 rodadas (cerca de 3 rodadas por semana). Os pontos do Evolução FC saem da execução de cada semana fechada (a mesma métrica da Obra): pontos por rodada = 3 × execução. 85% de execução ≈ ritmo de campeão; 25% ≈ zona de rebaixamento. Os outros 19 clubes têm força fixa e resultados sorteados com semente fixa (sempre os mesmos). Atualiza a cada semana fechada.</p>
+  </section>
+
+  <footer><b class="num">versão 03/12 · aba Campeonato</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -987,6 +1014,39 @@ $("#mFrase").addEventListener("input",()=>{ $("#mFraseMsg").textContent="escreve
     await setDoc(ref,{frase:v.frase,data:k,md:mdDiario(k,v),pendente:true,atualizadoMs:Date.now()},{merge:true});
     $("#mFraseMsg").textContent="salvo · vai para o Diário"; if(DK===k) dIn("frase").value=v.frase; }catch(e){ $("#mFraseMsg").textContent="Não salvou: "+e.code; } },1200); });
 
+// ---------- Campeonato (03/12): 12 semanas = 38 rodadas; o Evolução FC pontua pela execução de cada semana fechada ----------
+const CP_ROD=38, CP_ROD_ATE=w=>Math.round(w*CP_ROD/12);
+// 19 adversários com força fixa (pontos por jogo esperados), da elite à zona de rebaixamento
+const CP_CLUBES=[["Palmeiras",2.10],["Flamengo",2.02],["Botafogo",1.92],["Fortaleza",1.80],["Internacional",1.70],["São Paulo",1.62],["Cruzeiro",1.56],["Bahia",1.50],["Atlético-MG",1.44],["Fluminense",1.38],["Corinthians",1.33],["Vasco",1.28],["Grêmio",1.23],["Bragantino",1.18],["Mirassol",1.13],["Vitória",1.08],["Ceará",1.02],["Juventude",0.96],["Sport",0.86]];
+const cpRnd=s=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+function cpTabela(){
+  const cw=curWeekOf(today0()), fechadas=Math.max(0,Math.min(12,cw-1)), J=CP_ROD_ATE(fechadas), sc=obraScores();
+  const T=CP_CLUBES.map(([n,f],i)=>{ const r=[]; for(let k=1;k<=J;k++){ const x=cpRnd(i*1000+k*7+11), d=.27, pv=Math.max(.05,(f-d)/3); r.push(x<pv?"V":x<pv+d?"E":"D"); } return {n,r}; });
+  const eu={n:"Evolução FC (você)",eu:true,r:[],sem:[]};
+  for(let w=1;w<=fechadas;w++){ const rod=CP_ROD_ATE(w)-CP_ROD_ATE(w-1), s=sc[w-1]??0, pts=Math.round(rod*3*s/100);
+    const v=Math.min(rod,Math.floor(pts/3)), e=Math.min(rod-v,pts-3*v); const res=[...Array(v).fill("V"),...Array(e).fill("E"),...Array(rod-v-e).fill("D")];
+    eu.r.push(...res); eu.sem.push({w,s,rod,pts}); }
+  const all=[...T,eu].map(t=>{ const V=t.r.filter(x=>x==="V").length, E=t.r.filter(x=>x==="E").length, D=t.r.length-V-E; return {...t,J:t.r.length,V,E,D,P:3*V+E}; });
+  all.sort((a,b)=>b.P-a.P||b.V-a.V||(a.eu?1:b.eu?-1:0)||a.n.localeCompare(b.n));
+  return {all,J,fechadas};
+}
+function renderCampeonato(){
+  if(!$("#cpBody")) return;
+  const {all,J,fechadas}=cpTabela(), pos=all.findIndex(t=>t.eu)+1, me=all[pos-1];
+  const zona=p=>p<=4?"z-lib":p<=6?"z-pre":p<=12?"z-sul":p>=17?"z-reb":"";
+  const nomeZona=p=>p<=4?"Libertadores":p<=6?"Pré-Libertadores":p<=12?"Sul-Americana":p>=17?"Zona de rebaixamento":"Meio da tabela";
+  $("#cpRod").textContent=`Rodada ${J} de 38 · ${fechadas} de 12 semanas fechadas`;
+  $("#cpBody").innerHTML=all.map((t,i)=>`<tr class="${zona(i+1)}${t.eu?" eu":""}"><td>${i+1}</td><td>${t.n}</td><td class="r num"><b>${t.P}</b></td><td class="r num">${t.J}</td><td class="r num">${t.V}</td><td class="r num">${t.E}</td><td class="r num">${t.D}</td><td class="r num">${t.J?Math.round(t.P/(t.J*3)*100):0}</td><td class="f">${t.r.slice(-5).map(x=>`<i class="${x}" title="${x}"></i>`).join("")}</td></tr>`).join("");
+  $("#cpPos").textContent=J?`${pos}º`:"—"; $("#cpZona").textContent=J?`${nomeZona(pos)} · ${me.P} pts`:"";
+  if(!J){ $("#cpMsg").textContent="O campeonato começa quando a 1ª semana fechar."; return; }
+  const g4=all[3].P, z4=all[16].P, falta=38-J, ult=me.sem[me.sem.length-1];
+  const ppg=me.J?me.P/me.J:0, proj=Math.round(me.P+ppg*falta);
+  $("#cpMsg").innerHTML = pos<=4 ? `Evolução FC no <b>G4</b>! ${pos===1?"Líder do campeonato.":`${all[0].P-me.P} pts do líder.`}`
+    : pos>=17 ? `Na <b>zona de rebaixamento</b>. Faltam ${Math.max(1,z4-me.P+1)} pts para sair do Z4.`
+    : `${pos}º lugar. Faltam <b>${g4-me.P+1} pts</b> para o G4; ${me.P-z4} pts acima do Z4.`;
+  $("#cpSub").textContent=`Última semana (S${ult.w}): ${ult.s}% de execução → ${ult.pts} pts em ${ult.rod} jogos. Faltam ${falta} rodadas (${12-fechadas} semanas): cada semana a 85% vale cerca de ${Math.round(3*3*.85)} pts. Mantido o ritmo atual, você termina com ~${proj} pts.`;
+}
+
 const OB_FASES=[
   {n:"Fundação",de:1,ate:3,t:"Rotina e registro instalados: linha de base do sono, Big 3 diário, primeira revisão semanal."},
   {n:"Estrutura",de:4,ate:6,t:"As lajes não subiram: o sistema grande caiu inteiro (tudo ou nada). O diagnóstico de 11/11 reprojetou a obra."},
@@ -1130,6 +1190,7 @@ function renderAll(){
   ];
   try{ renderObra(); }catch(e){ console.error("Obra:",e); } // a aba visual nunca derruba o resto
   try{ renderMinimo(); }catch(e){ console.error("Mínimo:",e); }
+  try{ renderCampeonato(); }catch(e){ console.error("Campeonato:",e); }
   $("#goals").innerHTML=GOALS.map((g,i)=>`<article class="goal"><div class="goal-top"><h3>${g.icon} Meta ${i+1} · ${g.name}</h3><span class="eyebrow">${g.tactics.reduce((a,t)=>a+t[2],0)} táticas / semana</span></div><p class="muted">${g.target}</p><div class="cols"><div class="tbl"><table><thead><tr><th>Indicador</th><th class="r">Base</th><th class="r">Atual</th><th class="r">Meta</th></tr></thead><tbody>${IND[i].map(x=>`<tr><td>${x[0]}<br><span class="kind">${x[1]}</span></td><td class="r num">${x[2]}</td><td class="r num">${x[3]}</td><td class="r num">${x[4]}</td></tr>`).join("")}</tbody></table></div><div class="tbl"><table><thead><tr><th>Tática</th><th class="r">Por semana</th></tr></thead><tbody>${g.tactics.map(t=>`<tr><td><span class="kind">${t[0]}</span> ${t[1]}</td><td class="r num">${t[2]}×</td></tr>`).join("")}</tbody></table></div></div></article>`).join("");
   $("#miles").innerHTML=MILES.map(m=>`<li class="${m[0]<cw?"done":""}"><span class="w">S${m[0]}</span><span class="num muted" style="font-size:.85rem">${m[1]}</span><span>${m[2]}</span></li>`).join("");
 
