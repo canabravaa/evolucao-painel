@@ -241,7 +241,8 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .cq-rank li:nth-child(1)::before{content:"🥇"} .cq-rank li:nth-child(2)::before{content:"🥈"} .cq-rank li:nth-child(3)::before{content:"🥉"}
 .cq-rank li.drag{opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25);position:relative;z-index:2}
 .cq-rank .h{cursor:grab;touch-action:none;font-size:1.3rem;color:var(--muted);padding:4px 6px}
-.cq-rank .tx{display:grid;gap:2px} .cq-rank .tx small{color:var(--muted);font-size:.78rem}
+.cq-rank .tx{display:grid;gap:2px} .cq-rank .tx small{color:var(--muted);font-size:.78rem;display:flex;gap:6px;align-items:center}
+.cq-dt{font:inherit;font-size:.78rem;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--muted)}
 .cq-x{appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px}
 .cfg-abas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .cfg-abas label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
@@ -769,7 +770,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Desligar uma aba só a esconde: os dados continuam guardados e ela volta igual quando for religada. A Configuração fica sempre visível.</p>
   </section>
 
-  <footer><b class="num">versão 09/12 · Configuração · Conquistas · nova atividade no painel</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <footer><b class="num">versão 09/12b · Conquistas com data e texto editáveis</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -1889,9 +1890,10 @@ async function apagarConq(id){ const c=CONQ.find(x=>x.id===id); if(!c) return; a
 // a nota do dia no Obsidian (bloco do painel) passa a listar as conquistas
 async function atualizarMdDia(k,extra){
   if(extra && !CONQ.some(c=>c.texto===extra.texto&&c.dia===k)) CONQ=[...CONQ,{id:"tmp",...extra}];
-  if(DK===k){ await salvarDiario(); return; }
+  // sempre regrava o md (mesmo que o dia fique sem nada), usando o que está no formulário quando é o dia aberto
+  const form={}; if(DK===k){ D_TXT.forEach(id=>form[id]=dIn(id).value); D_CHK.forEach(id=>form[id]=dIn(id).checked); }
   try{ const ref=doc(db,"users",UID,"diario",k), s=await getDoc(ref), v=s.exists()?s.data():{};
-    await setDoc(ref,{data:k,md:mdDiario(k,v),pendente:true,atualizadoMs:Date.now()},{merge:true}); }catch(e){ console.error("conquistas → diário",e); }
+    await setDoc(ref,{...form,data:k,md:mdDiario(k,{...v,...form}),pendente:true,atualizadoMs:Date.now()},{merge:true}); }catch(e){ console.error("conquistas → diário",e); }
 }
 function renderDConq(){ if(!DK||!$("#dConqList")) return;
   $("#dConqList").innerHTML=conqDoDia(DK).map(c=>`<li><span>🏆 ${escH(c.texto)}</span><button type="button" class="cq-x" data-cqx="${c.id}" aria-label="Excluir">✕</button></li>`).join(""); }
@@ -1909,13 +1911,19 @@ function renderConq(){ if(!$("#cqLista")) return;
   const [,,tit]=cqIntervalo(); $("#cqTit").textContent=tit;
   document.querySelectorAll("#cqPer button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===CQP)));
   const l=cqVisiveis();
-  $("#cqLista").innerHTML=l.length?l.map(c=>`<li data-id="${c.id}"><span class="h" aria-label="Arrastar">⠿</span><span class="tx"><b>${escH(c.texto)}</b><small>${dataBR(c.dia)}</small></span><button type="button" class="cq-x" data-cqx="${c.id}" aria-label="Excluir">✕</button></li>`).join("")
+  $("#cqLista").innerHTML=l.length?l.map(c=>`<li data-id="${c.id}"><span class="h" aria-label="Arrastar">⠿</span><span class="tx"><b>${escH(c.texto)}</b><small><input type="date" class="cq-dt" data-cqdt="${c.id}" value="${c.dia}" aria-label="Data da conquista"> <button type="button" class="cq-x" data-cqed="${c.id}" aria-label="Editar texto" title="Editar texto">✎</button></small></span><button type="button" class="cq-x" data-cqx="${c.id}" aria-label="Excluir">✕</button></li>`).join("")
     : `<li style="grid-template-columns:1fr"><span class="muted">Nenhuma conquista neste período. Inclua a primeira acima ou no Diário.</span></li>`; }
 document.querySelectorAll("#cqPer button").forEach(b=>b.addEventListener("click",()=>{ CQP=b.dataset.p; renderConq(); }));
 const cqMove=n=>{ const r=new Date(CQREF); if(CQP==="dia") r.setDate(r.getDate()+n); else if(CQP==="semana") r.setDate(r.getDate()+7*n); else r.setMonth(r.getMonth()+n); CQREF=r; renderConq(); };
 $("#cqPrev").addEventListener("click",()=>cqMove(-1)); $("#cqNext").addEventListener("click",()=>cqMove(1)); $("#cqHoje").addEventListener("click",()=>{ CQREF=today0(); renderConq(); });
 $("#cqForm").addEventListener("submit",async e=>{ e.preventDefault(); const t=$("#cqIn").value; $("#cqIn").value=""; await novaConq(t,key(today0())); });
-$("#cqLista").addEventListener("click",e=>{ const b=e.target.closest("[data-cqx]"); if(b) apagarConq(b.dataset.cqx); });
+$("#cqLista").addEventListener("click",async e=>{ const b=e.target.closest("[data-cqx]"); if(b) return apagarConq(b.dataset.cqx);
+  const ed=e.target.closest("[data-cqed]"); if(!ed) return; const c=CONQ.find(x=>x.id===ed.dataset.cqed); if(!c) return;
+  const t=prompt("Editar a conquista:",c.texto); if(t==null||!t.trim()||t.trim()===c.texto) return;
+  c.texto=t.trim(); renderConq(); await setDoc(doc(db,"users",UID,"conquistas",c.id),{texto:c.texto},{merge:true}); await atualizarMdDia(c.dia); });
+// mudar a data de uma conquista (09/12): regrava a nota do dia antigo e a do novo
+$("#cqLista").addEventListener("change",async e=>{ const i=e.target.closest("[data-cqdt]"); if(!i||!i.value) return; const c=CONQ.find(x=>x.id===i.dataset.cqdt); if(!c||c.dia===i.value) return;
+  const antigo=c.dia; c.dia=i.value; renderConq(); await setDoc(doc(db,"users",UID,"conquistas",c.id),{dia:c.dia},{merge:true}); await atualizarMdDia(antigo); await atualizarMdDia(c.dia); });
 // arrastar (toque ou mouse) pela alça: reordena na tela e regrava a ordem dos itens visíveis
 let CQDRAG=null;
 $("#cqLista").addEventListener("pointerdown",e=>{ const h=e.target.closest(".h"); if(!h) return; const li=h.closest("li"); e.preventDefault();
