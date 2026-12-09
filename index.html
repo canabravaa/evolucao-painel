@@ -229,6 +229,22 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .ob-stamp .v{font-family:var(--f-display);font-weight:700;font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .ob-stamp .here .v{color:var(--lit)}
 /* Mínimo (fase base) */
+/* Conquistas · Configuração (09/12) */
+.cq-add{display:flex;gap:8px}
+.cq-add input{flex:1;min-width:0;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.cq-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.cq-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:.9rem}
+.cq-rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:cq}
+.cq-rank li{counter-increment:cq;display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);user-select:none}
+.cq-rank li::before{content:counter(cq)"º";font-family:var(--f-mono);font-weight:700;color:var(--muted);min-width:2.2ch}
+.cq-rank li:nth-child(1){border-color:#D98B1F;background:color-mix(in srgb,#D98B1F 14%,var(--surface))}
+.cq-rank li:nth-child(1)::before{content:"🥇"} .cq-rank li:nth-child(2)::before{content:"🥈"} .cq-rank li:nth-child(3)::before{content:"🥉"}
+.cq-rank li.drag{opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25);position:relative;z-index:2}
+.cq-rank .h{cursor:grab;touch-action:none;font-size:1.3rem;color:var(--muted);padding:4px 6px}
+.cq-rank .tx{display:grid;gap:2px} .cq-rank .tx small{color:var(--muted);font-size:.78rem}
+.cq-x{appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px}
+.cfg-abas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.cfg-abas label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
 /* Campeonato */
 .cp-top{display:grid;grid-template-columns:minmax(160px,1fr) 3fr;gap:12px}
 @media (max-width:600px){ .cp-top{grid-template-columns:1fr} }
@@ -386,6 +402,8 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <button role="tab" data-t="metodos" aria-selected="false">Métodos</button>
     <button role="tab" data-t="obra" aria-selected="false">Obra</button>
     <button role="tab" data-t="campeonato" aria-selected="false">Campeonato</button>
+    <button role="tab" data-t="conquistas" aria-selected="false">Conquistas</button>
+    <button role="tab" data-t="config" aria-selected="false" data-fixa="1">⚙️ Configuração</button>
   </div></nav>
 
   <!-- MÍNIMO (11/11): tela inicial da fase base · 4 itens + 1 frase · dia válido = 3 de 4 · laje acesa = 5 dias válidos -->
@@ -467,7 +485,21 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       <div class="seg" id="atvVis" role="group" aria-label="Visão">
         <button type="button" data-v="big3" aria-pressed="true">⭐ Big 3</button><button type="button" data-v="projetos" aria-pressed="false">📁 Por projeto</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button>
       </div></div>
-    <p class="note">Fonte única: planilha <strong>Atividades FY26</strong>. <b>✓ Concluir</b> e <b>↺ Reabrir</b> aqui gravam o status direto na planilha (pelo vigia do computador; com o Excel aberto, assim que ele fechar). Para incluir atividades ou marcar BIG 3 = SIM, use a planilha.</p>
+    <p class="note">Fonte única: planilha <strong>Atividades FY26</strong>. <b>✓ Concluir</b>, <b>↺ Reabrir</b> e <b>+ Nova atividade</b> aqui vão para a planilha pelo vigia do computador (com o Excel aberto, assim que ele fechar). Para marcar BIG 3 = SIM, use a planilha.</p>
+    <details class="log" id="naBox">
+      <summary style="cursor:pointer;font-weight:700">＋ Nova atividade <span class="kind" id="naCnt"></span></summary>
+      <form id="naForm" style="display:grid;gap:10px;margin-top:10px">
+        <div class="fields">
+          <div class="field"><label for="naAba">Aba</label><select id="naAba"><option>Trabalho</option><option>Pessoal</option></select></div>
+          <div class="field"><label for="naPrazo">Prazo</label><input type="date" id="naPrazo"></div>
+          <div class="field"><label for="naResp">Responsável</label><input type="text" id="naResp" value="Alan" list="naRespL"><datalist id="naRespL"></datalist></div>
+          <div class="field"><label for="naProj">Projeto</label><select id="naProj"><option value="">— sem projeto —</option></select></div>
+        </div>
+        <div class="field"><label for="naDesc">Descrição (verbo + entrega)</label><input type="text" id="naDesc" required autocomplete="off"></div>
+        <div class="row" style="justify-content:flex-start;gap:10px"><button class="btn primary" type="submit">Incluir</button><span class="muted" id="naMsg" style="font-size:.85rem"></span></div>
+      </form>
+      <ul class="cq-list" id="naPend" style="margin-top:10px"></ul>
+    </details>
 
     <div id="atvV-big3" style="display:grid;gap:14px">
       <div class="sec-head" style="margin:0"><h3 id="ab3Tit">Big 3</h3><div class="row"><button type="button" class="btn" id="ab3Prev">←</button><button type="button" class="btn" id="ab3Hoje">Hoje</button><button type="button" class="btn" id="ab3Next">→</button></div></div>
@@ -664,6 +696,10 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       <div class="field"><label>Suplementos</label><span style="display:flex;gap:16px;flex-wrap:wrap"><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supM"> manhã</label><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supT"> tarde</label><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supC"> creatina</label></span></div>
       <div class="field"><label>Big 3 de hoje (da planilha)</label><div id="dBig3" class="muted" style="font-size:.9rem">—</div></div>
       <div class="field"><label for="d_frase">Uma frase sobre o dia</label><input type="text" id="d_frase"></div>
+      <div class="field"><label for="dConqIn">🏆 Conquistas do dia</label>
+        <form class="cq-add" id="dConqForm"><input type="text" id="dConqIn" placeholder="ex.: RP nos 5 km · entreguei a proposta" autocomplete="off"><button class="btn primary" type="submit">+ Incluir</button></form>
+        <ul class="cq-list" id="dConqList"></ul>
+      </div>
     </div>
     <div class="log">
       <h3>📝 Livre <span class="muted" style="font-weight:400;font-size:.8rem">(quando houver tempo)</span></h3>
@@ -716,7 +752,24 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Simulação: as 12 semanas do ciclo equivalem às 38 rodadas (cerca de 3 rodadas por semana). Os pontos do Evolução FC saem da execução de cada semana fechada (a mesma métrica da Obra): pontos por rodada = 3 × execução. 85% de execução ≈ ritmo de campeão; 25% ≈ zona de rebaixamento. Os outros 19 clubes têm força fixa e resultados sorteados com semente fixa (sempre os mesmos). A tabela anda todo dia: cada dia fechado (até ontem) libera cerca de 0,45 rodada, e a semana em curso pontua pela execução até ontem.</p>
   </section>
 
-  <footer><b class="num">versão 03/12 · Campeonato diário</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <!-- CONQUISTAS (09/12): incluídas no Diário ou aqui; visão diária/semanal/mensal, da maior para a menor; arrastar reorganiza -->
+  <section class="panel" id="p-conquistas" hidden>
+    <div class="sec-head"><h2>🏆 Conquistas</h2>
+      <div class="seg" id="cqPer" role="group" aria-label="Período"><button type="button" data-p="dia" aria-pressed="false">Diário</button><button type="button" data-p="semana" aria-pressed="true">Semanal</button><button type="button" data-p="mes" aria-pressed="false">Mensal</button></div></div>
+    <div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn" id="cqPrev" aria-label="Período anterior">←</button><b id="cqTit" style="min-width:12ch;text-align:center">—</b><button type="button" class="btn" id="cqNext" aria-label="Próximo período">→</button><button type="button" class="btn" id="cqHoje">Atual</button></div>
+    <form class="cq-add" id="cqForm"><input type="text" id="cqIn" placeholder="Nova conquista de hoje" autocomplete="off"><button class="btn primary" type="submit">+ Incluir</button></form>
+    <ol class="cq-rank" id="cqLista"></ol>
+    <p class="note">A primeira da lista é a maior. Arraste pela alça ⠿ (com o dedo ou o mouse) para reorganizar. A ordem vale para todas as visões. As conquistas incluídas aqui ou no Diário vão para a nota do dia no Obsidian.</p>
+  </section>
+
+  <!-- CONFIGURAÇÃO (09/12): liga e desliga cada aba; salvo no Firebase (vale no celular e no computador) -->
+  <section class="panel" id="p-config" hidden>
+    <div class="sec-head"><h2>⚙️ Configuração</h2><span class="eyebrow" id="cfgMsg">—</span></div>
+    <div class="log"><h3>Abas visíveis</h3><div id="cfgAbas" class="cfg-abas"></div></div>
+    <p class="note">Desligar uma aba só a esconde: os dados continuam guardados e ela volta igual quando for religada. A Configuração fica sempre visível.</p>
+  </section>
+
+  <footer><b class="num">versão 09/12 · Configuração · Conquistas · nova atividade no painel</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -879,7 +932,10 @@ onAuthStateChanged(auth, async user => {
   });
   onSnapshot(collection(db,"users",UID,"atividades_itens"), snap => { ITENS = snap.docs.map(d=>d.data()); renderPrjTab(); renderAtvTab(); });
   onSnapshot(query(collection(db,"users",UID,"atividades_pendentes"), where("aplicado","==",false)), snap => {
-    PEND = Object.fromEntries(snap.docs.map(d=>[d.id, d.data().status])); renderAtvTab(); });
+    PEND = Object.fromEntries(snap.docs.filter(d=>d.data().tipo!=="nova").map(d=>[d.id, d.data().status]));
+    NOVAS = snap.docs.filter(d=>d.data().tipo==="nova").map(d=>({id:d.id,...d.data()})); renderAtvTab(); renderNovas(); });
+  onSnapshot(collection(db,"users",UID,"conquistas"), snap => { CONQ = snap.docs.map(d=>({id:d.id,...d.data()})); renderConq(); renderDConq(); });
+  onSnapshot(doc(db,"users",UID,"config","painel"), s => { CFG = s.exists() ? s.data() : { ocultas:["minimo"] }; aplicarCfg(); });
   onSnapshot(collection(db,"users",UID,"atividades_hist"), snap => { ATVH = snap.docs.map(d=>({k:d.id,...d.data()})).sort((a,b)=>a.k<b.k?-1:1); renderAtv(); });
   const w = await getDoc(doc(db,"users",UID,"roda","ciclo1"));
   WHEEL = w.exists() ? w.data() : { v:[5,8,5,6,5,5,7,3], ex:true };
@@ -1528,7 +1584,7 @@ $("#indForm").addEventListener("submit",async e=>{
 });
 
 // ================= ATIVIDADES (aba): Big 3 · Por projeto · Lista =================
-let AB3 = null, ALF = "Todas", PEND = {};
+let AB3 = null, ALF = "Todas", PEND = {}, NOVAS = [], CONQ = [], CFG = null;
 function atvVisao(v){ document.querySelectorAll("#atvVis button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v))); ["big3","projetos","lista"].forEach(x=>$("#atvV-"+x).hidden = x!==v); }
 $("#atvVis").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) atvVisao(b.dataset.v); });
 $("#alFiltro").addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(!b) return; ALF=b.dataset.a; $("#alFiltro").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); renderAtvTab(); });
@@ -1775,7 +1831,7 @@ async function carregarDiario(k){
   const ontem=key(new Date(new Date(k+"T12:00:00").getTime()-DAY));
   const pre={deitei:DIAS[ontem]?.deitar||"", acordei:DIAS[k]?.acordar||"", hrv:DIAS[k]?.hrvV??""};
   D_TXT.forEach(id=>dIn(id).value=v[id]??pre[id]??""); D_CHK.forEach(id=>dIn(id).checked=!!v[id]);
-  DCARREGANDO=false; desenharBig3();
+  DCARREGANDO=false; desenharBig3(); renderDConq();
   $("#dSync").textContent=!v.atualizadoMs?"novo":v.pendente?"salvo · aguardando o PC para ir ao Obsidian":"salvo · já está no Obsidian";
 }
 function big3Do(k){ const x=DIAS[k]||{}; const l=(t,s)=>(t||[]).map((d,i)=>d?{d,ok:s?.[i]==="y"}:null).filter(Boolean); return {t:l(x.big3,x.big3St), p:l(x.big3P,x.big3PSt)}; }
@@ -1792,6 +1848,7 @@ function mdDiario(k,v){
   L.push(`- ${s(v.dieta)?`Dieta (1–5): ${v.dieta} · `:""}Suplementos: ${sup}`);
   if(b.t.length||b.p.length){ L.push("- **Big 3 de hoje** (planilha):"); b.t.forEach((x,i)=>L.push(`  ${i+1}. 💼 ${x.d}${x.ok?" ✅":""}`)); b.p.forEach((x,i)=>L.push(`  ${i+1}. 🏠 ${x.d}${x.ok?" ✅":""}`)); }
   if(s(v.frase)) L.push(`- **Uma frase sobre o dia:** ${s(v.frase)}`);
+  const cq=conqDoDia(k); if(cq.length){ L.push("","#### 🏆 Conquistas"); cq.forEach(c=>L.push(`- ${c.texto}`)); }
   if(s(v.livre)) L.push("","#### 📝 Livre",s(v.livre));
   const fe=[["Big 3 feitos",(b.t.length?`${b.t.filter(x=>x.ok).length}/${b.t.length} trabalho · ${b.p.filter(x=>x.ok).length}/${b.p.length} pessoal`:"")],["⚡ Previsto × real",v.prev],["Funcionou bem",v.bem],["Funcionou mal",v.mal],["Ajuste para amanhã",v.ajuste]].filter(x=>s(x[1]));
   if(fe.length){ L.push("","#### 🌙 Fechamento"); fe.forEach(x=>L.push(`- ${x[0]}: ${s(x[1])}`)); }
@@ -1800,13 +1857,13 @@ function mdDiario(k,v){
 async function salvarDiario(){
   if(!UID||!DK) return; DTIMER=null;
   const v={}; D_TXT.forEach(id=>v[id]=dIn(id).value); D_CHK.forEach(id=>v[id]=dIn(id).checked);
-  const vazio=D_TXT.every(id=>!String(v[id]).trim())&&D_CHK.every(id=>!v[id]); if(vazio) return;
+  const vazio=D_TXT.every(id=>!String(v[id]).trim())&&D_CHK.every(id=>!v[id])&&!conqDoDia(DK).length; if(vazio) return;
   try{ await setDoc(doc(db,"users",UID,"diario",DK),{...v,data:DK,md:mdDiario(DK,v),pendente:true,atualizadoMs:Date.now()},{merge:true});
     $("#dSync").textContent=`salvo às ${new Date().toTimeString().slice(0,5)} · vai para o Obsidian quando o PC estiver ligado`; }
   catch(e){ $("#dSync").textContent="Não salvou: "+e.code; }
 }
 document.querySelectorAll("#p-diario input, #p-diario textarea, #p-diario select").forEach(el=>{
-  if(el.id==="dData") return;
+  if(el.id==="dData"||el.id==="dConqIn") return;
   el.addEventListener("input",()=>{ if(DCARREGANDO) return; $("#dSync").textContent="escrevendo…"; clearTimeout(DTIMER); DTIMER=setTimeout(salvarDiario,1500); });
   // deitei / acordei / HRV também alimentam os Indicadores (deitei = noite anterior)
   if(el.dataset.ind) el.addEventListener("change",async()=>{ if(DCARREGANDO||!DK) return; const id=el.dataset.ind, v=el.value;
@@ -1818,6 +1875,93 @@ $("#dPrev").addEventListener("click",()=>dMove(-1)); $("#dNext").addEventListene
 $("#dHoje").addEventListener("click",()=>carregarDiario(key(today0())));
 $("#dData").addEventListener("change",e=>{ if(e.target.value) carregarDiario(e.target.value); });
 window.addEventListener("beforeunload",()=>{ if(DTIMER) salvarDiario(); });
+
+// ---------- Conquistas (09/12): users/{uid}/conquistas/{id} = {texto, dia, ordem, criadoMs}; ordem menor = maior conquista ----------
+const escH = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function conqDoDia(k){ return CONQ.filter(c=>c.dia===k).sort((a,b)=>(a.ordem??0)-(b.ordem??0)); }
+async function novaConq(texto,dia){
+  texto=String(texto||"").trim(); if(!texto||!UID) return;
+  const ordem=(CONQ.length?Math.max(...CONQ.map(c=>c.ordem??0)):0)+1;
+  await addDoc(collection(db,"users",UID,"conquistas"),{texto,dia,ordem,criadoMs:Date.now()});
+  await atualizarMdDia(dia,{texto,dia,ordem});
+}
+async function apagarConq(id){ const c=CONQ.find(x=>x.id===id); if(!c) return; await deleteDoc(doc(db,"users",UID,"conquistas",id)); CONQ=CONQ.filter(x=>x.id!==id); await atualizarMdDia(c.dia); }
+// a nota do dia no Obsidian (bloco do painel) passa a listar as conquistas
+async function atualizarMdDia(k,extra){
+  if(extra && !CONQ.some(c=>c.texto===extra.texto&&c.dia===k)) CONQ=[...CONQ,{id:"tmp",...extra}];
+  if(DK===k){ await salvarDiario(); return; }
+  try{ const ref=doc(db,"users",UID,"diario",k), s=await getDoc(ref), v=s.exists()?s.data():{};
+    await setDoc(ref,{data:k,md:mdDiario(k,v),pendente:true,atualizadoMs:Date.now()},{merge:true}); }catch(e){ console.error("conquistas → diário",e); }
+}
+function renderDConq(){ if(!DK||!$("#dConqList")) return;
+  $("#dConqList").innerHTML=conqDoDia(DK).map(c=>`<li><span>🏆 ${escH(c.texto)}</span><button type="button" class="cq-x" data-cqx="${c.id}" aria-label="Excluir">✕</button></li>`).join(""); }
+$("#dConqForm").addEventListener("submit",async e=>{ e.preventDefault(); const t=$("#dConqIn").value; $("#dConqIn").value=""; await novaConq(t,DK||key(today0())); });
+$("#dConqList").addEventListener("click",e=>{ const b=e.target.closest("[data-cqx]"); if(b) apagarConq(b.dataset.cqx); });
+
+let CQP="semana", CQREF=today0();
+function cqIntervalo(){ const r=new Date(CQREF);
+  if(CQP==="dia") return [key(r),key(r),`${pad(r.getDate())}/${pad(r.getMonth()+1)}`];
+  if(CQP==="semana"){ const i=new Date(r.getTime()-r.getDay()*DAY), f=new Date(i.getTime()+6*DAY); return [key(i),key(f),`${pad(i.getDate())}/${pad(i.getMonth()+1)} a ${pad(f.getDate())}/${pad(f.getMonth()+1)}`]; }
+  const i=new Date(r.getFullYear(),r.getMonth(),1), f=new Date(r.getFullYear(),r.getMonth()+1,0);
+  return [key(i),key(f),i.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})]; }
+function cqVisiveis(){ const [a,b]=cqIntervalo(); return CONQ.filter(c=>c.dia>=a&&c.dia<=b).sort((x,y)=>(x.ordem??0)-(y.ordem??0)); }
+function renderConq(){ if(!$("#cqLista")) return;
+  const [,,tit]=cqIntervalo(); $("#cqTit").textContent=tit;
+  document.querySelectorAll("#cqPer button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===CQP)));
+  const l=cqVisiveis();
+  $("#cqLista").innerHTML=l.length?l.map(c=>`<li data-id="${c.id}"><span class="h" aria-label="Arrastar">⠿</span><span class="tx"><b>${escH(c.texto)}</b><small>${dataBR(c.dia)}</small></span><button type="button" class="cq-x" data-cqx="${c.id}" aria-label="Excluir">✕</button></li>`).join("")
+    : `<li style="grid-template-columns:1fr"><span class="muted">Nenhuma conquista neste período. Inclua a primeira acima ou no Diário.</span></li>`; }
+document.querySelectorAll("#cqPer button").forEach(b=>b.addEventListener("click",()=>{ CQP=b.dataset.p; renderConq(); }));
+const cqMove=n=>{ const r=new Date(CQREF); if(CQP==="dia") r.setDate(r.getDate()+n); else if(CQP==="semana") r.setDate(r.getDate()+7*n); else r.setMonth(r.getMonth()+n); CQREF=r; renderConq(); };
+$("#cqPrev").addEventListener("click",()=>cqMove(-1)); $("#cqNext").addEventListener("click",()=>cqMove(1)); $("#cqHoje").addEventListener("click",()=>{ CQREF=today0(); renderConq(); });
+$("#cqForm").addEventListener("submit",async e=>{ e.preventDefault(); const t=$("#cqIn").value; $("#cqIn").value=""; await novaConq(t,key(today0())); });
+$("#cqLista").addEventListener("click",e=>{ const b=e.target.closest("[data-cqx]"); if(b) apagarConq(b.dataset.cqx); });
+// arrastar (toque ou mouse) pela alça: reordena na tela e regrava a ordem dos itens visíveis
+let CQDRAG=null;
+$("#cqLista").addEventListener("pointerdown",e=>{ const h=e.target.closest(".h"); if(!h) return; const li=h.closest("li"); e.preventDefault();
+  CQDRAG={li,h,y0:e.clientY,ordens:cqVisiveis().map(c=>c.ordem??0)}; li.classList.add("drag"); });
+window.addEventListener("pointermove",e=>{ if(!CQDRAG) return; e.preventDefault(); const {li}=CQDRAG; li.style.transform=`translateY(${e.clientY-CQDRAG.y0}px)`;
+  const irm=[...$("#cqLista").children].filter(x=>x!==li);
+  for(const x of irm){ const r=x.getBoundingClientRect(), meio=r.top+r.height/2, lr=li.getBoundingClientRect(), centro=lr.top+lr.height/2;
+    if(centro<meio && li.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_PRECEDING){ const t0=li.getBoundingClientRect().top; x.before(li); CQDRAG.y0+=li.getBoundingClientRect().top-t0; li.style.transform=`translateY(${e.clientY-CQDRAG.y0}px)`; break; }
+    if(centro>meio && li.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_FOLLOWING){ const t0=li.getBoundingClientRect().top; x.after(li); CQDRAG.y0+=li.getBoundingClientRect().top-t0; li.style.transform=`translateY(${e.clientY-CQDRAG.y0}px)`; } } });
+const cqSoltar=async()=>{ if(!CQDRAG) return; const {li,ordens}=CQDRAG; CQDRAG=null; li.classList.remove("drag"); li.style.transform="";
+  const ids=[...$("#cqLista").children].map(x=>x.dataset.id).filter(Boolean), slots=[...ordens].sort((a,b)=>a-b);
+  // os mesmos números de ordem, redistribuídos na nova sequência (não mexe nas conquistas de outros períodos)
+  const bt=writeBatch(db); let muda=false;
+  ids.forEach((id,i)=>{ const c=CONQ.find(x=>x.id===id); if(c && c.ordem!==slots[i]){ c.ordem=slots[i]; muda=true; bt.set(doc(db,"users",UID,"conquistas",id),{ordem:slots[i]},{merge:true}); } });
+  if(slots.length!==new Set(slots).size){ ids.forEach((id,i)=>{ const c=CONQ.find(x=>x.id===id); c.ordem=slots[0]+i*0.001; bt.set(doc(db,"users",UID,"conquistas",id),{ordem:c.ordem},{merge:true}); }); muda=true; }
+  renderConq(); if(muda) try{ await bt.commit(); }catch(e){ console.error(e); } };
+window.addEventListener("pointerup",cqSoltar); window.addEventListener("pointercancel",cqSoltar);
+
+// ---------- Configuração (09/12): users/{uid}/config/painel = {ocultas:[abas]} ----------
+function aplicarCfg(){
+  const oc=new Set(CFG?.ocultas||[]);
+  tabs.forEach(b=>{ b.hidden=!b.dataset.fixa && oc.has(b.dataset.t); });
+  const atual=tabs.find(b=>b.getAttribute("aria-selected")==="true"); if(atual?.hidden) show(tabs.find(b=>!b.hidden).dataset.t);
+  $("#cfgAbas").innerHTML=tabs.filter(b=>!b.dataset.fixa).map(b=>`<label><input type="checkbox" data-cfg="${b.dataset.t}" ${oc.has(b.dataset.t)?"":"checked"}> ${b.textContent}</label>`).join("");
+  $("#cfgMsg").textContent=`${tabs.filter(b=>!b.hidden).length} de ${tabs.length} abas visíveis`;
+}
+$("#cfgAbas").addEventListener("change",async e=>{ const c=e.target.closest("[data-cfg]"); if(!c||!UID) return;
+  const oc=new Set(CFG?.ocultas||[]); c.checked?oc.delete(c.dataset.cfg):oc.add(c.dataset.cfg); CFG={...(CFG||{}),ocultas:[...oc]}; aplicarCfg();
+  try{ await setDoc(doc(db,"users",UID,"config","painel"),{ocultas:[...oc],atualizadoMs:Date.now()},{merge:true}); }catch(err){ $("#cfgMsg").textContent="Não salvou: "+err.code; } });
+
+// ---------- Nova atividade pelo painel (09/12): fila em atividades_pendentes (tipo "nova"); o vigia grava na planilha ----------
+function renderNovas(){ if(!$("#naPend")) return;
+  $("#naCnt").textContent=NOVAS.length?`· ${NOVAS.length} aguardando a planilha`:"";
+  $("#naPend").innerHTML=NOVAS.map(n=>`<li><span>⏳ ${n.aba==="Pessoal"?"🏠":"💼"} ${escH(n.desc)}${n.prazo?` · ${dataBR(n.prazo)}`:""}${n.projeto?` · 📁 ${escH(n.projeto)}`:""}</span><span class="kind">${n.erro?"erro: "+escH(n.erro):"a sincronizar"}</span></li>`).join("");
+  // listas do formulário: responsáveis e projetos já usados na planilha
+  $("#naRespL").innerHTML=[...new Set(ITENS.map(i=>i.resp).filter(Boolean))].map(r=>`<option value="${escH(r)}">`).join("");
+  const sel=$("#naProj"), atual=sel.value, prj=(ATV?.projetos||[]).filter(p=>!["Concluído"].includes(p.status)).map(p=>p.nome);
+  sel.innerHTML=`<option value="">— sem projeto —</option>`+prj.map(p=>`<option${p===atual?" selected":""}>${escH(p)}</option>`).join("");
+}
+$("#naBox").addEventListener("toggle",renderNovas);
+$("#naForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!UID) return;
+  const desc=$("#naDesc").value.trim(); if(!desc) return;
+  const d={tipo:"nova",aba:$("#naAba").value,desc,status:"Não iniciado",resp:$("#naResp").value.trim()||"Alan",aplicado:false,erro:null,criadoEm:serverTimestamp()};
+  if($("#naPrazo").value) d.prazo=$("#naPrazo").value; if($("#naProj").value) d.projeto=$("#naProj").value;
+  try{ await addDoc(collection(db,"users",UID,"atividades_pendentes"),d); $("#naDesc").value=""; $("#naMsg").textContent="Incluída: entra na planilha assim que o vigia rodar (com o Excel fechado)."; }
+  catch(err){ $("#naMsg").textContent="Não salvou: "+err.code; } });
 </script>
 </body>
 </html>
