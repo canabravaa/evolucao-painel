@@ -705,13 +705,6 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       <h3>📝 Livre <span class="muted" style="font-weight:400;font-size:.8rem">(quando houver tempo)</span></h3>
       <div class="field"><textarea id="d_livre" rows="10" placeholder="Escreva à vontade…"></textarea></div>
     </div>
-    <div class="log">
-      <h3>🌙 Fechamento</h3>
-      <div class="field"><label for="d_prev">⚡ Tempo previsto × real</label><input type="text" id="d_prev"></div>
-      <div class="field"><label for="d_bem">Funcionou bem</label><textarea id="d_bem" rows="2"></textarea></div>
-      <div class="field"><label for="d_mal">Funcionou mal</label><textarea id="d_mal" rows="2"></textarea></div>
-      <div class="field"><label for="d_ajuste">Ajuste para amanhã</label><textarea id="d_ajuste" rows="2"></textarea></div>
-    </div>
     <p class="note">Salva sozinho enquanto você escreve. Deitei, acordei e HRV também vão para os Indicadores. Quando o PC estiver ligado, o vigia copia a nota para <b>Diário/Notas AAAAMMDD.md</b> no Obsidian (dentro de um bloco "📱 Do painel"; o que você escrever direto no Obsidian fora desse bloco não é tocado).</p>
   </section>
 
@@ -1815,7 +1808,7 @@ $("#saveWheel").addEventListener("click",async()=>{ const t=new Date(); WHEEL={v
   try{ await setDoc(doc(db,"users",UID,"roda","ciclo1"),WHEEL); $("#wheelMsg").textContent="Avaliação salva"; drawWheel(); } catch(e){ $("#wheelMsg").textContent="Não salvou: "+e.code; } });
 
 // ---------- Diário (03/11): nota do dia no painel → users/{uid}/diario/{AAAA-MM-DD} → vigia grava no Obsidian
-const D_TXT=["deitei","acordei","hrv","sono","manha","dieta","treino","frase","livre","prev","bem","mal","ajuste"], D_CHK=[]; // 17/12: suplementos (supM, supT, supC) descontinuados a pedido do Alan
+const D_TXT=["deitei","acordei","hrv","sono","manha","dieta","treino","frase","livre"], D_CHK=[]; // 17/12: fechamento (prev, bem, mal, ajuste) removido do formulário a pedido do Alan // 17/12: suplementos (supM, supT, supC) descontinuados a pedido do Alan
 const SEMANA=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
 let DK=null, DTIMER=null, DCARREGANDO=false;
 const dIn=id=>$("#d_"+id);
@@ -1848,7 +1841,7 @@ function mdDiario(k,v){
   if(s(v.frase)) L.push(`- **Uma frase sobre o dia:** ${s(v.frase)}`);
   const cq=conqDoDia(k); if(cq.length){ L.push("","#### 🏆 Conquistas"); cq.forEach(c=>L.push(`- ${c.texto}`)); }
   if(s(v.livre)) L.push("","#### 📝 Livre",s(v.livre));
-  const fe=[["Big 3 feitos",(b.t.length?`${b.t.filter(x=>x.ok).length}/${b.t.length} trabalho · ${b.p.filter(x=>x.ok).length}/${b.p.length} pessoal`:"")],["⚡ Previsto × real",v.prev],["Funcionou bem",v.bem],["Funcionou mal",v.mal],["Ajuste para amanhã",v.ajuste]].filter(x=>s(x[1]));
+  const fe=[["Big 3 feitos",(b.t.length?`${b.t.filter(x=>x.ok).length}/${b.t.length} trabalho · ${b.p.filter(x=>x.ok).length}/${b.p.length} pessoal`:"")]].filter(x=>s(x[1]));
   if(fe.length){ L.push("","#### 🌙 Fechamento"); fe.forEach(x=>L.push(`- ${x[0]}: ${s(x[1])}`)); }
   return L.join("\n");
 }
