@@ -830,12 +830,11 @@ let HABITOS = SEED_HAB.slice(); // substituído pela tabela do Firebase assim qu
 const SEED_IND=[
   ["pegadas","Pegadas no celular","📱 Celular","numero","","menor",90,110],
   ["tela","Tela total","📱 Celular","numero","min","menor",180,240],
-  ["social","X + Instagram","📱 Celular","numero","min","menor",30,45],
-  ["pos21","Tela depois das 21h","📱 Celular","numero","min","menor",0,15],
   ["hrvV","HRV","❤️ Saúde","numero","","maior",65,55],
   ["deitar","Horário de deitar","😴 Sono","hora","","menor","22:00","22:30"],
   ["acordar","Horário de acordar","😴 Sono","hora","","menor","04:50","05:10"],
   ["sonoH","Horas de sono (calculado)","😴 Sono","numero","h","maior",7,6.5,"sono"],
+  // 17/12: saíram X + Instagram (social) e tela depois das 21h (pos21), sem uso
   // 16/10: saíram 1ª abertura de WhatsApp/redes (cel1) e energia/estresse (enM…esN), que não eram registrados
 ].map(([id,nome,grupo,tipo,un,sentido,meta,am,calc],i)=>({id,nome,grupo,tipo,un,sentido,meta,am,ordem:i,...(calc?{calc}:{})}));
 let INDS = SEED_IND.slice();
