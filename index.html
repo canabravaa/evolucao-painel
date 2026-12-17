@@ -246,6 +246,19 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .cq-x{appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px}
 .cfg-abas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .cfg-abas label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
+/* Várias queixas (17/12) */
+.qx-add{display:grid;grid-template-columns:2fr 1fr auto auto;gap:8px;align-items:center}
+.qx-add input,.qx-add select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);min-width:0}
+@media (max-width:640px){.qx-add{grid-template-columns:1fr 1fr}.qx-add input:first-child{grid-column:1/-1}}
+.qx-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.qx-list li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.qx-list li.rep{border-color:var(--crit,#E5534B);background:color-mix(in srgb,#E5534B 10%,var(--surface))}
+.qx-list li.ok{opacity:.75}
+.qx-list .tx{display:grid;gap:3px} .qx-list .tx small{color:var(--muted);font-size:.78rem}
+.qx-raz{font-family:var(--f-mono);font-weight:700;font-size:.8rem;padding:4px 8px;border-radius:6px;border:1px solid var(--line);white-space:nowrap}
+.qx-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qx-acts button{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:.82rem}
+.qx-acts button.x{border:0;background:none;color:var(--muted)}
 /* Campeonato */
 .cp-top{display:grid;grid-template-columns:minmax(160px,1fr) 3fr;gap:12px}
 @media (max-width:600px){ .cp-top{grid-template-columns:1fr} }
@@ -404,6 +417,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <button role="tab" data-t="obra" aria-selected="false">Obra</button>
     <button role="tab" data-t="campeonato" aria-selected="false">Campeonato</button>
     <button role="tab" data-t="conquistas" aria-selected="false">Conquistas</button>
+    <button role="tab" data-t="queixas" aria-selected="false">Várias queixas</button>
     <button role="tab" data-t="config" aria-selected="false" data-fixa="1">⚙️ Configuração</button>
   </div></nav>
 
@@ -755,6 +769,21 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">A primeira da lista é a maior. Arraste pela alça ⠿ (com o dedo ou o mouse) para reorganizar. A ordem vale para todas as visões. As conquistas incluídas aqui ou no Diário vão para a nota do dia no Obsidian.</p>
   </section>
 
+  <!-- VÁRIAS QUEIXAS (17/12): users/{uid}/queixas/{id} = {texto, quem, razao 1–5, corrigida, repeticoes, criadoMs, ultimaMs, corrigidaMs} -->
+  <section class="panel" id="p-queixas" hidden>
+    <div class="sec-head"><h2>🗣️ Várias queixas</h2><span class="eyebrow" id="qxResumo">—</span></div>
+    <form class="qx-add" id="qxForm">
+      <input type="text" id="qxTexto" placeholder="Qual foi a queixa?" autocomplete="off" required>
+      <input type="text" id="qxQuem" placeholder="Quem fez" autocomplete="off" list="qxNomes">
+      <select id="qxRazao" aria-label="Nível de razão (1 a 5)" title="Quanto a pessoa tem razão: 1 = pouca · 5 = total"><option value="1">razão 1</option><option value="2">razão 2</option><option value="3" selected>razão 3</option><option value="4">razão 4</option><option value="5">razão 5</option></select>
+      <button class="btn primary" type="submit">+ Incluir</button>
+      <datalist id="qxNomes"></datalist>
+    </form>
+    <div class="log"><h3>Em aberto</h3><ul class="qx-list" id="qxAbertas"></ul></div>
+    <div class="log"><h3>✅ Corrigidas</h3><ul class="qx-list" id="qxCorrigidas"></ul></div>
+    <p class="note">Razão de 1 (pouca) a 5 (total). As abertas ficam por ordem de ocorrência mais recente, com as repetidas em vermelho. Marque ✓ Corrigida para mandar ao quadro de baixo. Se a queixa voltar, clique em ↺ Repetiu: ela volta para o topo das abertas e conta mais uma vez.</p>
+  </section>
+
   <!-- CONFIGURAÇÃO (09/12): liga e desliga cada aba; salvo no Firebase (vale no celular e no computador) -->
   <section class="panel" id="p-config" hidden>
     <div class="sec-head"><h2>⚙️ Configuração</h2><span class="eyebrow" id="cfgMsg">—</span></div>
@@ -762,7 +791,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Desligar uma aba só a esconde: os dados continuam guardados e ela volta igual quando for religada. A Configuração fica sempre visível.</p>
   </section>
 
-  <footer><b class="num">versão 09/12c · 📅 alterar data da conquista (aba e Diário)</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <footer><b class="num">versão 17/12 · 🗣️ aba Várias queixas</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -927,6 +956,7 @@ onAuthStateChanged(auth, async user => {
     PEND = Object.fromEntries(snap.docs.filter(d=>d.data().tipo!=="nova").map(d=>[d.id, d.data().status]));
     NOVAS = snap.docs.filter(d=>d.data().tipo==="nova").map(d=>({id:d.id,...d.data()})); renderAtvTab(); renderNovas(); });
   onSnapshot(collection(db,"users",UID,"conquistas"), snap => { CONQ = snap.docs.map(d=>({id:d.id,...d.data()})); renderConq(); renderDConq(); });
+  onSnapshot(collection(db,"users",UID,"queixas"), snap => { QX = snap.docs.map(d=>({id:d.id,...d.data()})); renderQx(); });
   onSnapshot(doc(db,"users",UID,"config","painel"), s => { CFG = s.exists() ? s.data() : { ocultas:["minimo"] }; aplicarCfg(); });
   onSnapshot(collection(db,"users",UID,"atividades_hist"), snap => { ATVH = snap.docs.map(d=>({k:d.id,...d.data()})).sort((a,b)=>a.k<b.k?-1:1); renderAtv(); });
   const w = await getDoc(doc(db,"users",UID,"roda","ciclo1"));
@@ -1932,6 +1962,44 @@ const cqSoltar=async()=>{ if(!CQDRAG) return; const {li,ordens}=CQDRAG; CQDRAG=n
   if(slots.length!==new Set(slots).size){ ids.forEach((id,i)=>{ const c=CONQ.find(x=>x.id===id); c.ordem=slots[0]+i*0.001; bt.set(doc(db,"users",UID,"conquistas",id),{ordem:c.ordem},{merge:true}); }); muda=true; }
   renderConq(); if(muda) try{ await bt.commit(); }catch(e){ console.error(e); } };
 window.addEventListener("pointerup",cqSoltar); window.addEventListener("pointercancel",cqSoltar);
+
+// ---------- Várias queixas (17/12): users/{uid}/queixas/{id} ----------
+let QX=[];
+const qxData=ms=>ms?new Date(ms).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):"";
+const qxCor=r=>["","#5FB97A","#9BC45A","#E0B341","#E8893A","#E5534B"][r]||"var(--muted)";
+function qxItem(q){
+  const rep=q.repeticoes||0;
+  const info=[q.quem?`👤 ${escH(q.quem)}`:"","desde "+qxData(q.criadoMs),rep?`🔁 repetiu ${rep}× (última ${qxData(q.ultimaMs)})`:"",q.corrigida?`✅ corrigida em ${qxData(q.corrigidaMs)}`:""].filter(Boolean).join(" · ");
+  const acts=q.corrigida
+    ? `<button type="button" data-qxrep="${q.id}" title="A queixa voltou: reabre e sobe para o topo">↺ Repetiu</button>`
+    : `<button type="button" data-qxok="${q.id}">✓ Corrigida</button><button type="button" data-qxrep="${q.id}" title="Aconteceu de novo">↺ Repetiu</button>`;
+  return `<li class="${q.corrigida?"ok":rep?"rep":""}"><span class="qx-raz" style="color:${qxCor(q.razao)};border-color:${qxCor(q.razao)}" title="nível de razão">${q.razao||"?"}/5</span>
+    <span class="tx"><span>${escH(q.texto)}</span><small>${info}</small></span>
+    <span class="qx-acts">${acts}<button type="button" class="x" data-qxed="${q.id}" title="Editar">✎</button><button type="button" class="x" data-qxx="${q.id}" title="Excluir">✕</button></span></li>`;
+}
+function renderQx(){ if(!$("#qxAbertas")) return;
+  const ab=QX.filter(q=>!q.corrigida).sort((a,b)=>(b.ultimaMs||b.criadoMs||0)-(a.ultimaMs||a.criadoMs||0));
+  const ok=QX.filter(q=>q.corrigida).sort((a,b)=>(b.corrigidaMs||0)-(a.corrigidaMs||0));
+  $("#qxAbertas").innerHTML=ab.length?ab.map(qxItem).join(""):`<li style="grid-template-columns:1fr"><span class="muted">Nenhuma queixa em aberto.</span></li>`;
+  $("#qxCorrigidas").innerHTML=ok.length?ok.map(qxItem).join(""):`<li style="grid-template-columns:1fr"><span class="muted">Nenhuma corrigida ainda.</span></li>`;
+  const reps=QX.filter(q=>q.repeticoes).length;
+  $("#qxResumo").textContent=`${ab.length} em aberto · ${ok.length} corrigidas${reps?` · ${reps} já repetiram`:""}`;
+  $("#qxNomes").innerHTML=[...new Set(QX.map(q=>q.quem).filter(Boolean))].map(n=>`<option value="${escH(n)}">`).join("");
+}
+$("#qxForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!UID) return;
+  const texto=$("#qxTexto").value.trim(); if(!texto) return; const agora=Date.now();
+  const q={texto,quem:$("#qxQuem").value.trim(),razao:+$("#qxRazao").value,corrigida:false,repeticoes:0,criadoMs:agora,ultimaMs:agora};
+  $("#qxTexto").value=""; $("#qxTexto").focus();
+  try{ await addDoc(collection(db,"users",UID,"queixas"),q); }catch(err){ $("#qxResumo").textContent="Não salvou: "+err.code; } });
+document.querySelector("#p-queixas").addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b||!UID) return;
+  const id=b.dataset.qxok||b.dataset.qxrep||b.dataset.qxed||b.dataset.qxx; const q=QX.find(x=>x.id===id); if(!q) return;
+  const ref=doc(db,"users",UID,"queixas",id); const agora=Date.now(); let mud=null;
+  if(b.dataset.qxok) mud={corrigida:true,corrigidaMs:agora};
+  else if(b.dataset.qxrep) mud={corrigida:false,repeticoes:(q.repeticoes||0)+1,ultimaMs:agora,historico:[...(q.historico||[]),agora]};
+  else if(b.dataset.qxed){ const t=prompt("Editar a queixa:",q.texto); if(t==null) return; const r=prompt("Nível de razão (1 a 5):",q.razao); const n=Math.min(5,Math.max(1,parseInt(r)||q.razao||3));
+    mud={texto:t.trim()||q.texto,razao:n}; }
+  else if(b.dataset.qxx){ if(!confirm("Excluir esta queixa?")) return; QX=QX.filter(x=>x.id!==id); renderQx(); return deleteDoc(ref); }
+  if(mud){ Object.assign(q,mud); renderQx(); try{ await setDoc(ref,mud,{merge:true}); }catch(err){ $("#qxResumo").textContent="Não salvou: "+err.code; } } });
 
 // ---------- Configuração (09/12): users/{uid}/config/painel = {ocultas:[abas]} ----------
 function aplicarCfg(){
