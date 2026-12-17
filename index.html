@@ -796,7 +796,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot, addDoc, query, orderBy, limit, where, increment, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
 
@@ -904,12 +904,19 @@ let UID = null, DIAS = {}, FOCO = [], WHEEL = null, ATV = null, ATVH = [], ATVF 
 
 $("#btnLogin").addEventListener("click", async () => {
   const p = new GoogleAuthProvider(); p.setCustomParameters({ login_hint: OWNER_EMAIL });
-  try { await signInWithPopup(auth, p); } catch (e) { if (String(e.code).includes("popup")) await signInWithRedirect(auth, p); else $("#loginMsg").textContent = "Não foi possível entrar: " + e.code; }
+  $("#loginMsg").textContent = "Entrando…";
+  try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, p); }
+  catch (e) { console.error("login", e);
+    // 17/12: só cai para o redirecionamento quando o pop-up é bloqueado ou não existe (app na tela inicial); antes qualquer erro de pop-up redirecionava e voltava para o login sem mensagem
+    if (["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/web-storage-unsupported"].includes(e.code)) { sessionStorage.setItem("evoRedir","1"); await signInWithRedirect(auth, p); }
+    else $("#loginMsg").textContent = "Não foi possível entrar: " + e.code + (e.code==="auth/popup-closed-by-user" ? " (a janela do Google foi fechada antes de terminar; tente de novo)" : ""); }
 });
 $("#btnLogout").addEventListener("click", () => signOut(auth));
+// 17/12: mostra o erro de quem volta do redirecionamento do Google (antes a tela de login voltava em branco)
+getRedirectResult(auth).then(r => { sessionStorage.removeItem("evoRedir"); }).catch(e => { console.error("redirect", e); sessionStorage.removeItem("evoRedir"); $("#loginMsg").textContent = "O Google devolveu um erro ao entrar: " + e.code + ". Tente no navegador (Safari/Chrome), não pelo atalho da tela inicial."; });
 
 onAuthStateChanged(auth, async user => {
-  if (!user) { $("#app").hidden = true; $("#login").hidden = false; return; }
+  if (!user) { $("#app").hidden = true; $("#login").hidden = false; if (sessionStorage.getItem("evoRedir")) $("#loginMsg").textContent = "Voltou do Google sem login concluído. Abra o painel no navegador (Safari/Chrome) e tente de novo; no computador, permita pop-ups deste site."; return; }
   if (user.email !== OWNER_EMAIL) { $("#loginMsg").textContent = `A conta ${user.email} não tem acesso a este painel.`; await signOut(auth); return; }
   UID = user.uid; $("#whoMail").textContent = user.email;
   $("#login").hidden = true; $("#app").hidden = false;
