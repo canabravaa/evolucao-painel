@@ -694,7 +694,6 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
         <div class="field"><label for="d_dieta">Dieta (1–5)</label><select id="d_dieta"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
       </div>
       <div class="field"><label for="d_treino">Treino</label><input type="text" id="d_treino" placeholder="ex.: corrida 10 km Z2"></div>
-      <div class="field"><label>Suplementos</label><span style="display:flex;gap:16px;flex-wrap:wrap"><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supM"> manhã</label><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supT"> tarde</label><label style="text-transform:none;font-size:.9rem;letter-spacing:0;font-family:inherit;color:var(--ink)"><input type="checkbox" id="d_supC"> creatina</label></span></div>
       <div class="field"><label>Big 3 de hoje (da planilha)</label><div id="dBig3" class="muted" style="font-size:.9rem">—</div></div>
       <div class="field"><label for="d_frase">Uma frase sobre o dia</label><input type="text" id="d_frase"></div>
       <div class="field"><label for="dConqIn">🏆 Conquistas do dia</label>
@@ -1816,7 +1815,7 @@ $("#saveWheel").addEventListener("click",async()=>{ const t=new Date(); WHEEL={v
   try{ await setDoc(doc(db,"users",UID,"roda","ciclo1"),WHEEL); $("#wheelMsg").textContent="Avaliação salva"; drawWheel(); } catch(e){ $("#wheelMsg").textContent="Não salvou: "+e.code; } });
 
 // ---------- Diário (03/11): nota do dia no painel → users/{uid}/diario/{AAAA-MM-DD} → vigia grava no Obsidian
-const D_TXT=["deitei","acordei","hrv","sono","manha","dieta","treino","frase","livre","prev","bem","mal","ajuste"], D_CHK=["supM","supT","supC"];
+const D_TXT=["deitei","acordei","hrv","sono","manha","dieta","treino","frase","livre","prev","bem","mal","ajuste"], D_CHK=[]; // 17/12: suplementos (supM, supT, supC) descontinuados a pedido do Alan
 const SEMANA=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
 let DK=null, DTIMER=null, DCARREGANDO=false;
 const dIn=id=>$("#d_"+id);
@@ -1844,8 +1843,7 @@ function mdDiario(k,v){
   if(lin1) L.push("- "+lin1);
   if(s(v.manha)) L.push(`- Manhã: ${v.manha}`);
   if(s(v.treino)) L.push(`- Treino: ${s(v.treino)}`);
-  const sup=[["manhã",v.supM],["tarde",v.supT],["creatina",v.supC]].map(x=>`[${x[1]?"x":" "}] ${x[0]}`).join(" ");
-  L.push(`- ${s(v.dieta)?`Dieta (1–5): ${v.dieta} · `:""}Suplementos: ${sup}`);
+  if(s(v.dieta)) L.push(`- Dieta (1–5): ${v.dieta}`);
   if(b.t.length||b.p.length){ L.push("- **Big 3 de hoje** (planilha):"); b.t.forEach((x,i)=>L.push(`  ${i+1}. 💼 ${x.d}${x.ok?" ✅":""}`)); b.p.forEach((x,i)=>L.push(`  ${i+1}. 🏠 ${x.d}${x.ok?" ✅":""}`)); }
   if(s(v.frase)) L.push(`- **Uma frase sobre o dia:** ${s(v.frase)}`);
   const cq=conqDoDia(k); if(cq.length){ L.push("","#### 🏆 Conquistas"); cq.forEach(c=>L.push(`- ${c.texto}`)); }
