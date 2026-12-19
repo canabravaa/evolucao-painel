@@ -380,6 +380,44 @@ td.r,th.r{text-align:right}
 .eis div:first-child{border-color:var(--crit)}
 footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:12px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ---------- Balanço do ciclo (18/12) ---------- */
+.bal-tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bal-s{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.bal-s.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bal-s.feita{background:var(--accent-soft)}
+.bal-s h3{margin:0;font-size:1rem}
+.bal-s .obj{font-size:.86rem;margin:0}
+.bal-s h4{margin:2px 0 0;font-family:var(--f-mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.bal-s ol{margin:0;padding-left:18px;font-size:.85rem;display:grid;gap:5px}
+.bal-s .chk{display:grid;gap:4px}
+.bal-s .chk label{display:flex;gap:6px;font-size:.83rem;align-items:flex-start;cursor:pointer}
+.bal-s .said{font-size:.83rem;border-left:3px solid var(--accent);padding:2px 0 2px 8px;margin:0}
+.bal-st{font-family:var(--f-mono);font-size:.7rem;border:1px solid var(--line);border-radius:99px;padding:2px 9px;cursor:pointer;background:transparent;color:var(--muted);justify-self:start}
+.bal-st.and{color:var(--warn);border-color:var(--warn)} .bal-st.feita{color:var(--good);border-color:var(--good)}
+.bal-wk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;margin-top:10px}
+.bal-wk>div{display:grid;gap:3px;text-align:center;font-family:var(--f-mono);font-size:.66rem;color:var(--muted)}
+.bal-wk .b{height:90px;background:var(--paper);border-radius:3px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.bal-wk .b i{position:absolute;left:0;right:0;bottom:0}
+.bal-wk .b u{position:absolute;left:0;right:0;bottom:85%;border-top:1px dashed var(--muted)}
+.bal-wk b{color:var(--ink);font-size:.72rem}
+.bal-pil{display:grid;gap:5px;overflow-x:auto}
+.bal-pr{display:grid;grid-template-columns:minmax(190px,1.6fr) repeat(12,minmax(22px,1fr)) 64px;gap:3px;align-items:center;font-size:.82rem;min-width:640px}
+.bal-pr.hd{font-family:var(--f-mono);font-size:.64rem;color:var(--muted);text-align:center}
+.bal-pr.grp{margin-top:8px;font-weight:700;grid-template-columns:1fr}
+.bal-pr i{height:20px;border-radius:3px;background:var(--paper);border:1px solid var(--line);display:block;font-style:normal;font-family:var(--f-mono);font-size:.58rem;text-align:center;line-height:18px;color:var(--muted)}
+.bal-pr i.hi{background:var(--good);color:var(--paper);border:0} .bal-pr i.md{background:var(--warn);color:var(--paper);border:0} .bal-pr i.lo{background:var(--crit);color:var(--paper);border:0}
+.bal-pr .tr{font-family:var(--f-mono);font-size:.72rem;text-align:right}
+.bal-pr .kind{margin-left:4px}
+.bal-ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.bal-ach .log ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.86rem}
+.bal-ach .log li button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:.8rem}
+.bal-add{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.bal-add input{flex:1 1 260px}
+.bal-temas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bal-tema{border:1px dashed var(--line);border-radius:8px;padding:12px;min-height:80px;font-size:.86rem}
+#balFrase{border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:4px 0 0}
+.bal-tema.def{border-style:solid;border-color:var(--accent)}
+@media (max-width:820px){ .bal-tl,.bal-temas{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -413,6 +451,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <button role="tab" data-t="habitos" aria-selected="false">Hábitos</button>
     <button role="tab" data-t="foco" aria-selected="false">Foco</button>
     <button role="tab" data-t="ciclo" aria-selected="false">Ciclo</button>
+    <button role="tab" data-t="balanco" aria-selected="false">Balanço</button>
     <button role="tab" data-t="metodos" aria-selected="false">Métodos</button>
     <button role="tab" data-t="obra" aria-selected="false">Obra</button>
     <button role="tab" data-t="campeonato" aria-selected="false">Campeonato</button>
@@ -769,6 +808,36 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">A primeira da lista é a maior. Arraste pela alça ⠿ (com o dedo ou o mouse) para reorganizar. A ordem vale para todas as visões. As conquistas incluídas aqui ou no Diário vão para a nota do dia no Obsidian.</p>
   </section>
 
+  <!-- BALANÇO DO CICLO (18/12): semana 13. Roteiro das 4 sessões guiadas (no chat) + placar, pilares e diagnóstico. Estado em users/{uid}/ciclo/balanco -->
+  <section class="panel" id="p-balanco" hidden>
+    <div class="sec-head"><h2>🔎 Balanço do Ciclo 1</h2><span class="eyebrow" id="balResumo">semana 13 · 21 a 27/12</span></div>
+    <p class="muted" style="margin-top:-6px">As sessões acontecem no chat com o Claude (≈30 min, uma pergunta por vez). Esta aba mostra o roteiro, o que já foi feito e o que vai saindo de cada sessão. O ciclo 2 começa em 28/12.</p>
+
+    <div class="sec-head" style="margin-top:18px"><h2 style="font-size:1.1rem">1 · Andamento das sessões</h2><span class="eyebrow" id="balAnd">—</span></div>
+    <div class="bal-tl" id="balSess"></div>
+
+    <div class="sec-head" style="margin-top:26px"><h2 style="font-size:1.1rem">2 · Placar do ciclo 1</h2><span class="eyebrow">29/09 a 20/12 · 12 semanas</span></div>
+    <div class="kpis" id="balKpis"></div>
+    <div class="bal-wk" id="balWk"></div>
+    <p class="note">Barras: execução das táticas por semana (linha tracejada = meta de 85%). Abaixo de cada barra: Big 3 médio de trabalho | pessoal.</p>
+
+    <div class="sec-head" style="margin-top:26px"><h2 style="font-size:1.1rem">3 · Mapa dos pilares</h2><span class="eyebrow">esforço × resultado · S1 → S12</span></div>
+    <div class="bal-pil" id="balPil"></div>
+    <p class="note">Cada célula é uma semana. Hábitos: % dos dias registrados com ✓. Números: média da semana, colorida pelos terços do próprio ciclo (verde = melhor terço). Tendência: média das S1–S4 contra a das S9–S12.</p>
+
+    <div class="sec-head" style="margin-top:26px"><h2 style="font-size:1.1rem">4 · Diagnóstico e ciclo 2</h2><span class="eyebrow" id="balAchN">—</span></div>
+    <p id="balFrase" class="said" style="font-size:1rem"></p>
+    <form class="bal-add" id="balForm">
+      <input type="text" id="balTxt" placeholder="Novo achado (o que o ciclo 1 mostrou)" autocomplete="off" required>
+      <select id="balLente" aria-label="Lente"></select>
+      <button class="btn primary" type="submit">+ Achado</button>
+    </form>
+    <div class="bal-ach" id="balAch"></div>
+    <h3 style="margin:18px 0 8px">Temas do ciclo 2 (até 3, escolhidos na sessão 4)</h3>
+    <div class="bal-temas" id="balTemas"></div>
+    <p class="note" id="balCand"></p>
+  </section>
+
   <!-- VÁRIAS QUEIXAS (17/12): users/{uid}/queixas/{id} = {texto, quem, razao 1–5, corrigida, repeticoes, criadoMs, ultimaMs, corrigidaMs} -->
   <section class="panel" id="p-queixas" hidden>
     <div class="sec-head"><h2>🗣️ Várias queixas</h2><span class="eyebrow" id="qxResumo">—</span></div>
@@ -791,7 +860,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Desligar uma aba só a esconde: os dados continuam guardados e ela volta igual quando for religada. A Configuração fica sempre visível.</p>
   </section>
 
-  <footer><b class="num">versão 17/12 · 🗣️ aba Várias queixas</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <footer><b class="num">versão 18/12 · 🔎 aba Balanço do ciclo</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -937,7 +1006,8 @@ onAuthStateChanged(auth, async user => {
   // últimos 2 dias: o total e a lista filtram o dia corrente na hora de desenhar (a página pode virar a meia-noite aberta)
   onSnapshot(query(collection(db,"users",UID,"breaks"), where("dia",">=",key(new Date(today0().getTime()-DAY)))), snap => { BRK = snap.docs.map(d=>({id:d.id,...d.data()})); renderBreak(); drawLog(); });
   onSnapshot(doc(db,"users",UID,"atividades","resumo"), s => { ATV = s.exists() ? s.data() : null; renderAtv(); });
-  onSnapshot(doc(db,"users",UID,"ciclo","candidatos"), s => renderCand(s.exists() ? s.data() : null));
+  onSnapshot(doc(db,"users",UID,"ciclo","candidatos"), s => { CAND = s.exists() ? s.data() : null; renderCand(CAND); renderBal(); });
+  onSnapshot(doc(db,"users",UID,"ciclo","balanco"), s => { BAL = s.exists() ? s.data() : {}; renderBal(); });
   // Tabela de hábitos: na primeira vez grava os 18 hábitos atuais; depois a tela passa a ler daqui
   let habSemeado=false;
   onSnapshot(collection(db,"users",UID,"habitos"), async snap => {
@@ -958,7 +1028,7 @@ onAuthStateChanged(auth, async user => {
     INDS = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordem??99)-(b.ordem??99));
     renderInd();
   });
-  onSnapshot(collection(db,"users",UID,"atividades_itens"), snap => { ITENS = snap.docs.map(d=>d.data()); renderPrjTab(); renderAtvTab(); });
+  onSnapshot(collection(db,"users",UID,"atividades_itens"), snap => { ITENS = snap.docs.map(d=>d.data()); renderPrjTab(); renderAtvTab(); try{ renderBal(); }catch(e){} });
   onSnapshot(query(collection(db,"users",UID,"atividades_pendentes"), where("aplicado","==",false)), snap => {
     PEND = Object.fromEntries(snap.docs.filter(d=>d.data().tipo!=="nova").map(d=>[d.id, d.data().status]));
     NOVAS = snap.docs.filter(d=>d.data().tipo==="nova").map(d=>({id:d.id,...d.data()})); renderAtvTab(); renderNovas(); });
@@ -1278,6 +1348,7 @@ function renderAll(){
   try{ renderObra(); }catch(e){ console.error("Obra:",e); } // a aba visual nunca derruba o resto
   try{ renderMinimo(); }catch(e){ console.error("Mínimo:",e); }
   try{ renderCampeonato(); }catch(e){ console.error("Campeonato:",e); }
+  try{ renderBal(); }catch(e){ console.error("Balanço:",e); }
   $("#goals").innerHTML=GOALS.map((g,i)=>`<article class="goal"><div class="goal-top"><h3>${g.icon} Meta ${i+1} · ${g.name}</h3><span class="eyebrow">${g.tactics.reduce((a,t)=>a+t[2],0)} táticas / semana</span></div><p class="muted">${g.target}</p><div class="cols"><div class="tbl"><table><thead><tr><th>Indicador</th><th class="r">Base</th><th class="r">Atual</th><th class="r">Meta</th></tr></thead><tbody>${IND[i].map(x=>`<tr><td>${x[0]}<br><span class="kind">${x[1]}</span></td><td class="r num">${x[2]}</td><td class="r num">${x[3]}</td><td class="r num">${x[4]}</td></tr>`).join("")}</tbody></table></div><div class="tbl"><table><thead><tr><th>Tática</th><th class="r">Por semana</th></tr></thead><tbody>${g.tactics.map(t=>`<tr><td><span class="kind">${t[0]}</span> ${t[1]}</td><td class="r num">${t[2]}×</td></tr>`).join("")}</tbody></table></div></div></article>`).join("");
   $("#miles").innerHTML=MILES.map(m=>`<li class="${m[0]<cw?"done":""}"><span class="w">S${m[0]}</span><span class="num muted" style="font-size:.85rem">${m[1]}</span><span>${m[2]}</span></li>`).join("");
 
@@ -1969,6 +2040,125 @@ const cqSoltar=async()=>{ if(!CQDRAG) return; const {li,ordens}=CQDRAG; CQDRAG=n
   if(slots.length!==new Set(slots).size){ ids.forEach((id,i)=>{ const c=CONQ.find(x=>x.id===id); c.ordem=slots[0]+i*0.001; bt.set(doc(db,"users",UID,"conquistas",id),{ordem:c.ordem},{merge:true}); }); muda=true; }
   renderConq(); if(muda) try{ await bt.commit(); }catch(e){ console.error(e); } };
 window.addEventListener("pointerup",cqSoltar); window.addEventListener("pointercancel",cqSoltar);
+
+// ---------- Balanço do ciclo (18/12): semana 13 · users/{uid}/ciclo/balanco ----------
+// BAL = {st:{s1:"and"|"feita"}, chk:{"s1-0":true}, achados:[{texto,lente,ms}], frase, temas:[{tema,meta,taticas}]}
+let BAL={}, CAND=null;
+const BAL_LENTES=["Recap das notas","Metas e táticas","Pilares e resultados","Entregas e carreira","Padrões de comportamento"];
+const BAL_SESS=[
+  {id:"s1",data:"2026-12-21",dia:"seg 21/12",titulo:"Recap e metas do ciclo",
+   obj:"Validar o recap das notas de 29/09 a 20/12 e ler o placar das metas e táticas.",
+   prep:["Claude: recap de todas as notas do Obsidian (temas, padrões, frases-chave)","Claude: placar das 12 semanas e das táticas T1–T10","Alan: reler a nota do ciclo 1 (5 min)"],
+   perg:["Lendo o recap, o que mais te surpreende nessas 12 semanas?","Cada meta do ciclo 1 foi cumprida, parcial ou não cumprida? Por quê?","Quais táticas seguraram quase sem esforço e quais dependeram de força de vontade todo dia?","Em que semana o ciclo virou, para melhor ou para pior? O que mudou ali?"],
+   said:"Recap validado e placar comentado: cada meta como cumprida, parcial ou não."},
+  {id:"s2",data:"2026-12-22",dia:"ter 22/12",titulo:"Pilares e carreira",
+   obj:"Olhar cada pilar (esforço × resultado) e o que andou rumo a Associate Director.",
+   prep:["Claude: mapa dos pilares com tendências (bloco 3)","Claude: Big 3, projetos concluídos e frentes de Diretor no ciclo"],
+   perg:["Em que pilar o esforço virou resultado? Onde você fez muito e quase nada mudou?","Sono × energia × produtividade: o que os dados e as notas mostram juntos?","Alimentação ficou fora das metas e apareceu como urgente: qual foi o custo?","Carreira: o que avançou rumo a Associate Director e o que ainda ninguém vê?","No Big 3, o que costuma ficar aberto por dias? O que isso diz?"],
+   said:"Leitura por pilar (manter, ajustar ou virar foco) e por carreira."},
+  {id:"s3",data:"2026-12-23",dia:"qua 23/12",titulo:"Padrões e diagnóstico",
+   obj:"Achar os padrões de comportamento e fechar o diagnóstico do ciclo 1.",
+   prep:["Claude: linha do tempo das quebras (S4–S6), da fase base e das férias","Claude: queixas, conquistas e temas que se repetem nas notas"],
+   perg:["Quando o plano quebrou, o que veio antes? Qual foi o gatilho?","O que a versão mínima (fase base) ensinou?","Que situação se repete nas notas e você ainda não atacou?","Se recomeçasse o ciclo 1 amanhã, o que faria diferente?","Em uma frase: o que foi o ciclo 1?"],
+   said:"3 a 5 achados centrais e a frase do ciclo."},
+  {id:"s4",data:"2026-12-26",dia:"sex 26/12",titulo:"Desenho do ciclo 2",
+   obj:"Escolher até 3 temas e definir metas, táticas, hábitos e versão mínima. Publicar o ciclo 2 na mesma noite.",
+   prep:["Claude: candidatos ao ciclo 2 cruzados com os achados","Claude: hábitos atuais com taxa (manter, consolidar, pausar)"],
+   perg:["Dos candidatos, quais 3 mais mudam o jogo rumo ao seu objetivo?","Para cada tema: qual a meta mensurável em 12 semanas?","Quais táticas semanais (T1–T10) sustentam cada meta?","Hábitos: o que mantém, consolida, pausa ou entra (máx. 12)?","Qual é a versão mínima de cada meta para a semana ruim?"],
+   said:"Plano do ciclo 2 aprovado, retrato do ciclo 1 congelado e painel publicado para 28/12."}
+];
+const BAL_ST={"":"a fazer",and:"em andamento",feita:"feita ✓"};
+// % de ✓ de um hábito na semana w (dias registrados) · média de um campo numérico na semana
+const balSemDias=w=>{ const ws=new Date(START.getTime()+(w-1)*7*DAY), out=[]; for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d<=today0()) out.push(key(d)); } return out; };
+const balHab=id=>{ const r=[]; for(let w=1;w<=12;w++){ const vs=balSemDias(w).map(k=>DIAS[k]?.[id]).filter(v=>v==="y"||v==="n"||v==="p"); r.push(vs.length?Math.round(vs.reduce((a,v)=>a+val(v),0)/vs.length*100):null); } return r; };
+const balNum=id=>{ const r=[]; for(let w=1;w<=12;w++){ const vs=balSemDias(w).map(k=>DIAS[k]?.[id]).filter(v=>typeof v==="number"); r.push(vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null); } return r; };
+const balConc=aba=>{ const r=[]; for(let w=1;w<=12;w++){ const ks=balSemDias(w); r.push(ks.length?ITENS.filter(i=>i.aba===aba&&i.concluidoEm&&ks.includes(i.concluidoEm)).length:null); } return r; };
+function balCls(vs,maior,fixo){ // fixo = [bom, médio] em %; senão terços do próprio ciclo
+  const ok=vs.filter(v=>v!=null).sort((a,b)=>a-b);
+  const t1=ok[Math.floor(ok.length/3)], t2=ok[Math.floor(ok.length*2/3)];
+  return v=>{ if(v==null) return ""; if(fixo) return v>=fixo[0]?"hi":v>=fixo[1]?"md":"lo";
+    if(ok.length<3||t1===t2) return "md"; const r=maior?(v>=t2?"hi":v>=t1?"md":"lo"):(v<=t1?"hi":v<=t2?"md":"lo"); return r; };
+}
+function balTend(vs,maior){ const a=vs.slice(0,4).filter(v=>v!=null), b=vs.slice(8,12).filter(v=>v!=null);
+  if(!a.length||!b.length) return `<span class="flat">—</span>`; const ma=a.reduce((x,y)=>x+y,0)/a.length, mb=b.reduce((x,y)=>x+y,0)/b.length, d=mb-ma, tol=Math.max(Math.abs(ma)*.05,.05);
+  if(Math.abs(d)<=tol) return `<span class="flat">→</span>`; const bom=maior?d>0:d<0; return `<span class="${bom?"up":"down"}">${d>0?"↑":"↓"}</span>`; }
+function renderBal(){
+  if(!$("#balSess")) return;
+  const hojeK=key(today0()), st=BAL.st||{}, chk=BAL.chk||{};
+  // 1 · sessões
+  const prox=BAL_SESS.find(s=>st[s.id]!=="feita");
+  $("#balSess").innerHTML=BAL_SESS.map((s,i)=>{ const e=st[s.id]||"", now=s===prox;
+    const itens=s.prep.map((p,j)=>`<label><input type="checkbox" data-balchk="${s.id}-${j}" ${chk[s.id+"-"+j]?"checked":""}> <span>${escH(p)}</span></label>`).join("");
+    return `<article class="bal-s${now?" now":""}${e==="feita"?" feita":""}"><span class="eyebrow">Sessão ${i+1} · ${s.dia}${s.data===hojeK?" · hoje":""}</span><h3>${s.titulo}</h3>
+      <button type="button" class="bal-st ${e}" data-balst="${s.id}" title="Clique para mudar o status">${BAL_ST[e]}</button>
+      <p class="obj">${s.obj}</p><h4>Preparação</h4><div class="chk">${itens}</div>
+      <h4>O que vamos discutir</h4><ol>${s.perg.map(q=>`<li>${escH(q)}</li>`).join("")}</ol>
+      <h4>Saída</h4><p class="said">${escH(s.said)}</p></article>`; }).join("");
+  const nf=BAL_SESS.filter(s=>st[s.id]==="feita").length;
+  $("#balAnd").textContent=`${nf} de 4 feitas${prox?` · próxima: ${prox.dia}`:" · balanço concluído"}`;
+  // 2 · placar
+  const sc=weekScores(), feitas=sc.filter(v=>v!=null), media=feitas.length?Math.round(feitas.reduce((a,b)=>a+b,0)/feitas.length):null, naMeta=feitas.filter(v=>v>=85).length;
+  let cp=null; try{ const t=cpTabela(); const p=t.all.findIndex(x=>x.eu)+1; cp={p,pts:t.all[p-1].P,J:t.J}; }catch(e){}
+  const ks=sortedKeys().filter(k=>k>="2026-09-29"&&k<="2026-12-20");
+  const m=f=>{ const v=ks.map(k=>DIAS[k][f]).filter(x=>typeof x==="number"); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const b3=m("big3Feitos"), b3p=m("big3PFeitos"), fx=v=>v==null?"—":String(Math.round(v*10)/10).replace(".",",");
+  const conc=ITENS.filter(i=>i.concluidoEm&&i.concluidoEm>="2026-09-29"&&i.concluidoEm<="2026-12-20");
+  const cT=conc.filter(i=>i.aba==="Trabalho").length, cP=conc.length-cT;
+  const prjC=(ATV?.projetos||[]).filter(p=>p.status==="Concluído").length;
+  const notas=ks.filter(k=>DIAS[k].nota==="y").length, nConq=(typeof CONQ!=="undefined"?CONQ:[]).filter(c=>c.dia>="2026-09-29"&&c.dia<="2026-12-27").length;
+  const K=[
+    {l:"Execução média",v:media!=null?`${media}<small>%</small>`:"—",d:`${naMeta} de ${feitas.length} semanas na meta (≥ 85%)`,c:media>=85?"up":"flat"},
+    {l:"Campeonato",v:cp&&cp.J?`${cp.p}º`:"—",d:cp?`${cp.pts} pts · rodada ${cp.J} de 38`:"",c:cp&&cp.p<=4?"up":cp&&cp.p>=17?"down":"flat"},
+    {l:"Big 3 · trabalho | pessoal",v:`${fx(b3)}<small>|</small> ${fx(b3p)}`,d:"média por dia · meta ≥ 2 de 3",c:b3>=2?"up":"flat"},
+    {l:"Ações concluídas",v:`${conc.length}`,d:`${cT} trabalho · ${cP} pessoais · ${prjC} projetos concluídos`,c:"flat"},
+    {l:"Dias com nota",v:`${notas}<small>/ ${ks.length}</small>`,d:"meta 6 de 7",c:notas/Math.max(1,ks.length)>=6/7?"up":"flat"},
+    {l:"Conquistas registradas",v:`${nConq}`,d:"aba Conquistas",c:"flat"},
+  ];
+  $("#balKpis").innerHTML=K.map(k=>`<div class="kpi"><span class="eyebrow">${k.l}</span><span class="v num">${k.v}</span><span class="delta ${k.c}">${k.d}</span></div>`).join("");
+  const b3w=balNum("big3Feitos"), b3pw=balNum("big3PFeitos");
+  $("#balWk").innerHTML=sc.map((p,i)=>{ const col=p>=85?"var(--good)":p>=65?"var(--warn)":"var(--crit)";
+    return `<div><b>${p!=null?p+"%":"—"}</b><span class="b"><u></u>${p!=null?`<i style="height:${Math.min(100,p)}%;background:${col}"></i>`:""}</span>S${i+1}<span>${fx(b3w[i])}|${fx(b3pw[i])}</span></div>`; }).join("");
+  // 3 · pilares
+  const PIL=[
+    ["😴 Sono",[["Deitar até 22:00","esforço",balHab("cama"),true,[70,40],"%"],["Horas de sono","resultado",balNum("sonoH"),true,null,"h"],["HRV","resultado",balNum("hrvV"),true,null,""]]],
+    ["💪 Saúde e performance",[["Treino","esforço",balHab("treino"),true,[70,40],"%"],["Banho gelado","esforço",balHab("banh"),true,[70,40],"%"]]],
+    ["🥗 Alimentação",[["Dieta","esforço",balHab("dieta"),true,[70,40],"%"],["Água","esforço",balHab("agua"),true,[70,40],"%"]]],
+    ["💼 Profissional e carreira",[["Big 3 trabalho (média/dia)","esforço",b3w,true,null,""],["Ações de trabalho concluídas","resultado",balConc("Trabalho"),true,null,""]]],
+    ["🏠 Família e pessoal",[["Big 3 pessoal (média/dia)","esforço",b3pw,true,null,""],["Ações pessoais concluídas","resultado",balConc("Pessoal"),true,null,""]]],
+    ["🧠 Mente e celular",[["Meditação","esforço",balHab("med"),true,[70,40],"%"],["Celular fora do quarto (T1)","esforço",balHab("cel21"),true,[70,40],"%"],["Tela por dia (min)","resultado",balNum("tela"),false,null,"m"],["Pegadas por dia","resultado",balNum("pegadas"),false,null,""]]],
+    ["📚 Educação",[["Leitura","esforço",balHab("leit"),true,[70,40],"%"]]],
+    ["💰 Financeiro",[["Orçamento da semana (T10)","esforço",balHab("orc"),true,[70,40],"%"]]],
+  ];
+  const fmtC=(v,u)=>v==null?"":u==="%"?v:u==="h"?String(Math.round(v*10)/10).replace(".",","):u==="m"?Math.round(v):Math.round(v*10)/10>=10?Math.round(v):String(Math.round(v*10)/10).replace(".",",");
+  $("#balPil").innerHTML=`<div class="bal-pr hd"><span></span>${sc.map((_,i)=>`<span>S${i+1}</span>`).join("")}<span style="text-align:right">tend.</span></div>`+
+    PIL.map(([g,rows])=>`<div class="bal-pr grp"><span>${g}</span></div>`+rows.map(([n,k,vs,maior,fixo,u])=>{ const c=balCls(vs,maior,fixo);
+      return `<div class="bal-pr"><span>${n}<span class="kind">${k}</span></span>${vs.map((v,i)=>`<i class="${c(v)}" title="S${i+1}: ${v==null?"sem registro":fmtC(v,u)+(u==="%"?"%":"")}">${fmtC(v,u)}</i>`).join("")}<span class="tr">${balTend(vs,maior)}</span></div>`; }).join("")).join("")+
+    `<div class="bal-pr grp"><span class="muted" style="font-weight:400;font-size:.8rem">Financeiro de longo prazo e imagem ficam no app de finanças e nas notas: entram pelo recap.</span></div>`;
+  // 4 · diagnóstico
+  const ach=BAL.achados||[];
+  $("#balAchN").textContent=`${ach.length} achado${ach.length===1?"":"s"}`;
+  $("#balFrase").textContent=BAL.frase?`“${BAL.frase}”`:"A frase do ciclo sai da sessão 3.";
+  if(!$("#balLente").options.length) $("#balLente").innerHTML=BAL_LENTES.map(l=>`<option>${l}</option>`).join("");
+  $("#balAch").innerHTML=BAL_LENTES.map(l=>{ const its=ach.map((a,i)=>({...a,i})).filter(a=>a.lente===l);
+    return `<div class="log"><h3>${l}</h3>${its.length?`<ul>${its.map(a=>`<li>${escH(a.texto)} <button type="button" data-balx="${a.i}" title="Excluir">✕</button></li>`).join("")}</ul>`:`<p class="muted" style="font-size:.85rem;margin:0">—</p>`}</div>`; }).join("");
+  const temas=BAL.temas||[];
+  $("#balTemas").innerHTML=[0,1,2].map(i=>{ const t=temas[i]; return t?`<div class="bal-tema def"><b>${i+1}. ${escH(t.tema)}</b>${t.meta?`<br><span class="muted">Meta: ${escH(t.meta)}</span>`:""}${t.taticas?`<br><span class="kind">${escH(t.taticas)}</span>`:""}</div>`:`<div class="bal-tema"><span class="muted">Tema ${i+1} · definido na sessão 4</span></div>`; }).join("");
+  const cs=(CAND?.itens||[]).map(c=>c.tema).filter(Boolean);
+  $("#balCand").textContent=cs.length?`Candidatos (${cs.length}): ${cs.join(" · ")}`:"";
+}
+document.querySelector("#p-balanco").addEventListener("click",async e=>{ if(!UID) return;
+  const b=e.target.closest("[data-balst],[data-balx]"); if(!b) return;
+  const ref=doc(db,"users",UID,"ciclo","balanco");
+  if(b.dataset.balst){ const id=b.dataset.balst, atual=(BAL.st||{})[id]||"", nv=atual===""?"and":atual==="and"?"feita":""; BAL.st={...(BAL.st||{}),[id]:nv}; renderBal();
+    try{ await setDoc(ref,{st:{[id]:nv},atualizadoMs:Date.now()},{merge:true}); }catch(err){ $("#balAnd").textContent="Não salvou: "+err.code; } }
+  if(b.dataset.balx!=null){ if(!confirm("Excluir este achado?")) return; const a=[...(BAL.achados||[])]; a.splice(+b.dataset.balx,1); BAL.achados=a; renderBal();
+    try{ await setDoc(ref,{achados:a,atualizadoMs:Date.now()},{merge:true}); }catch(err){ $("#balAchN").textContent="Não salvou: "+err.code; } } });
+document.querySelector("#p-balanco").addEventListener("change",async e=>{ const c=e.target.closest("[data-balchk]"); if(!c||!UID) return;
+  BAL.chk={...(BAL.chk||{}),[c.dataset.balchk]:c.checked};
+  try{ await setDoc(doc(db,"users",UID,"ciclo","balanco"),{chk:{[c.dataset.balchk]:c.checked},atualizadoMs:Date.now()},{merge:true}); }catch(err){ $("#balAnd").textContent="Não salvou: "+err.code; } });
+$("#balForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!UID) return; const t=$("#balTxt").value.trim(); if(!t) return;
+  const a=[...(BAL.achados||[]),{texto:t,lente:$("#balLente").value,ms:Date.now()}]; BAL.achados=a; $("#balTxt").value=""; renderBal();
+  try{ await setDoc(doc(db,"users",UID,"ciclo","balanco"),{achados:a,atualizadoMs:Date.now()},{merge:true}); }catch(err){ $("#balAchN").textContent="Não salvou: "+err.code; } });
 
 // ---------- Várias queixas (17/12): users/{uid}/queixas/{id} ----------
 let QX=[];
