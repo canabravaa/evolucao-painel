@@ -1057,11 +1057,13 @@ const sortedKeys = () => Object.keys(DIAS).sort();
 // "Máximo possível" considera que o que ainda está como ? pode ser feito até o fim do dia.
 function notaDia(d,k){
   d=d||{}; k=k||key(today0());
-  const hs=hAtivos().filter(h=>aplica(h,k)&&(h.peso||0)>0), tot=hs.reduce((a,h)=>a+h.peso,0);
+  // 19/12: sábado e domingo não têm trabalho: saem o Big 3 de trabalho e os hábitos do grupo Trabalho (os pesos restantes se redistribuem)
+  const fds=[0,6].includes(new Date(k+"T12:00:00").getDay());
+  const hs=hAtivos().filter(h=>aplica(h,k)&&(h.peso||0)>0&&!(fds&&h.grupo==="trabalho")), tot=hs.reduce((a,h)=>a+h.peso,0);
   let hp=0,hpos=0; hs.forEach(h=>{ const v=d[h.id], e=val(v)*h.peso; hp+=e; hpos+=(v==null||v==="")?h.peso:e; });
   const grupos=[];
   if(tot) grupos.push({g:"Hábitos",max:60,pts:60*hp/tot,pos:60*hpos/tot});
-  [[d.big3,d.big3Feitos,20,"Big 3 trabalho"],[d.big3P,d.big3PFeitos,10,"Big 3 pessoal"]].forEach(([l,v,w,g])=>{ if(!(l||[]).some(Boolean)) return; const e=typeof v==="number"?w*Math.min(3,v)/3:0; grupos.push({g,max:w,pts:e,pos:w}); });
+  [[d.big3,d.big3Feitos,20,"Big 3 trabalho"],[d.big3P,d.big3PFeitos,10,"Big 3 pessoal"]].forEach(([l,v,w,g])=>{ if(!(l||[]).some(Boolean)||(fds&&g==="Big 3 trabalho")) return; const e=typeof v==="number"?w*Math.min(3,v)/3:0; grupos.push({g,max:w,pts:e,pos:w}); });
   let ce=0,cpos=0; [[d.pegadas,v=>v<90?5:v<=110?2.5:0],[d.social,v=>v<=30?5:v<=45?2.5:0]].forEach(([v,f])=>{ if(typeof v==="number"){ const e=f(v); ce+=e; cpos+=e; } else cpos+=5; });
   grupos.push({g:"Celular",max:10,pts:ce,pos:cpos});
   const mx=grupos.reduce((a,g)=>a+g.max,0)||100, esc=100/mx;
