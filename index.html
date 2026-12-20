@@ -1059,9 +1059,10 @@ const sortedKeys = () => Object.keys(DIAS).sort();
 // "Máximo possível" considera que o que ainda está como ? pode ser feito até o fim do dia.
 function notaDia(d,k){
   d=d||{}; k=k||key(today0());
-  // 19/12: sábado e domingo não têm trabalho: saem o Big 3 de trabalho e os hábitos do grupo Trabalho (os pesos restantes se redistribuem)
+  // 19/12: sábado e domingo não têm trabalho: o Big 3 de trabalho sai sempre e os pesos restantes se redistribuem.
+  // 20/12 (ajuste do Alan): os hábitos ia3 e nota continuam valendo no fim de semana (b3esc já é só de segunda a sexta).
   const fds=[0,6].includes(new Date(k+"T12:00:00").getDay());
-  const hs=hAtivos().filter(h=>aplica(h,k)&&(h.peso||0)>0&&!(fds&&h.grupo==="trabalho")), tot=hs.reduce((a,h)=>a+h.peso,0);
+  const hs=hAtivos().filter(h=>aplica(h,k)&&(h.peso||0)>0), tot=hs.reduce((a,h)=>a+h.peso,0);
   let hp=0,hpos=0; hs.forEach(h=>{ const v=d[h.id], e=val(v)*h.peso; hp+=e; hpos+=(v==null||v==="")?h.peso:e; });
   const grupos=[];
   if(tot) grupos.push({g:"Hábitos",max:60,pts:60*hp/tot,pos:60*hpos/tot});
