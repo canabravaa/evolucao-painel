@@ -539,7 +539,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       <div class="seg" id="atvVis" role="group" aria-label="Visão">
         <button type="button" data-v="big3" aria-pressed="true">⭐ Big 3</button><button type="button" data-v="projetos" aria-pressed="false">📁 Por projeto</button><button type="button" data-v="lista" aria-pressed="false">☰ Lista</button>
       </div></div>
-    <p class="note">Fonte única: planilha <strong>Atividades FY26</strong>. <b>✓ Concluir</b>, <b>↺ Reabrir</b> e <b>+ Nova atividade</b> aqui vão para a planilha pelo vigia do computador (com o Excel aberto, assim que ele fechar). Para marcar BIG 3 = SIM, use a planilha.</p>
+    <p class="note">Fonte única: planilha <strong>Atividades FY26</strong>. <b>✓ Concluir</b>, <b>↺ Reabrir</b> e <b>+ Nova atividade</b> aqui vão para a planilha na próxima sincronização (com o Excel aberto, assim que ele fechar). Na nova atividade dá para marcar ⭐ Big 3 (= SIM na planilha).</p>
     <details class="log" id="naBox">
       <summary style="cursor:pointer;font-weight:700">＋ Nova atividade <span class="kind" id="naCnt"></span></summary>
       <form id="naForm" style="display:grid;gap:10px;margin-top:10px">
@@ -548,6 +548,8 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
           <div class="field"><label for="naPrazo">Prazo</label><input type="date" id="naPrazo"></div>
           <div class="field"><label for="naResp">Responsável</label><input type="text" id="naResp" value="Alan" list="naRespL"><datalist id="naRespL"></datalist></div>
           <div class="field"><label for="naProj">Projeto</label><select id="naProj"><option value="">— sem projeto —</option></select></div>
+          <div class="field"><label for="naSt">Status</label><select id="naSt"><option>Não iniciado</option><option>Em andamento</option><option>Concluído</option></select></div>
+          <div class="field"><label for="naB3">Big 3</label><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="naB3"> ⭐ marcar BIG 3 = SIM</label></div>
         </div>
         <div class="field"><label for="naDesc">Descrição (verbo + entrega)</label><input type="text" id="naDesc" required autocomplete="off"></div>
         <div class="row" style="justify-content:flex-start;gap:10px"><button class="btn primary" type="submit">Incluir</button><span class="muted" id="naMsg" style="font-size:.85rem"></span></div>
@@ -2215,7 +2217,7 @@ $("#cfgAbas").addEventListener("change",async e=>{ const c=e.target.closest("[da
 // ---------- Nova atividade pelo painel (09/12): fila em atividades_pendentes (tipo "nova"); o vigia grava na planilha ----------
 function renderNovas(){ if(!$("#naPend")) return;
   $("#naCnt").textContent=NOVAS.length?`· ${NOVAS.length} aguardando a planilha`:"";
-  $("#naPend").innerHTML=NOVAS.map(n=>`<li><span>⏳ ${n.aba==="Pessoal"?"🏠":"💼"} ${escH(n.desc)}${n.prazo?` · ${dataBR(n.prazo)}`:""}${n.projeto?` · 📁 ${escH(n.projeto)}`:""}</span><span class="kind">${n.erro?"erro: "+escH(n.erro):"a sincronizar"}</span></li>`).join("");
+  $("#naPend").innerHTML=NOVAS.map(n=>`<li><span>⏳ ${n.aba==="Pessoal"?"🏠":"💼"} ${escH(n.desc)}${n.prazo?` · ${dataBR(n.prazo)}`:""}${n.projeto?` · 📁 ${escH(n.projeto)}`:""}${n.big3?" · ⭐ Big 3":""}${n.status&&n.status!=="Não iniciado"?` · ${escH(n.status)}`:""}</span><span class="kind">${n.erro?"erro: "+escH(n.erro):"a sincronizar"}</span></li>`).join("");
   // listas do formulário: responsáveis e projetos já usados na planilha
   $("#naRespL").innerHTML=[...new Set(ITENS.map(i=>i.resp).filter(Boolean))].map(r=>`<option value="${escH(r)}">`).join("");
   const sel=$("#naProj"), atual=sel.value, prj=(ATV?.projetos||[]).filter(p=>!["Concluído"].includes(p.status)).map(p=>p.nome);
@@ -2224,9 +2226,10 @@ function renderNovas(){ if(!$("#naPend")) return;
 $("#naBox").addEventListener("toggle",renderNovas);
 $("#naForm").addEventListener("submit",async e=>{ e.preventDefault(); if(!UID) return;
   const desc=$("#naDesc").value.trim(); if(!desc) return;
-  const d={tipo:"nova",aba:$("#naAba").value,desc,status:"Não iniciado",resp:$("#naResp").value.trim()||"Alan",aplicado:false,erro:null,criadoEm:serverTimestamp()};
+  const d={tipo:"nova",aba:$("#naAba").value,desc,status:$("#naSt").value||"Não iniciado",resp:$("#naResp").value.trim()||"Alan",aplicado:false,erro:null,criadoEm:serverTimestamp()};
   if($("#naPrazo").value) d.prazo=$("#naPrazo").value; if($("#naProj").value) d.projeto=$("#naProj").value;
-  try{ await addDoc(collection(db,"users",UID,"atividades_pendentes"),d); $("#naDesc").value=""; $("#naMsg").textContent="Incluída: entra na planilha assim que o vigia rodar (com o Excel fechado)."; }
+  if($("#naB3").checked) d.big3=true; // 19/12: vai para a coluna I (BIG 3 = SIM) da planilha
+  try{ await addDoc(collection(db,"users",UID,"atividades_pendentes"),d); $("#naDesc").value=""; $("#naB3").checked=false; $("#naSt").value="Não iniciado"; $("#naMsg").textContent="Incluída: entra na planilha na próxima sincronização (aparece abaixo como ⏳ até lá)."; }
   catch(err){ $("#naMsg").textContent="Não salvou: "+err.code; } });
 </script>
 </body>
