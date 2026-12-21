@@ -880,8 +880,9 @@ const DAY = 864e5;
 // 21/12: ciclos configuráveis. O ciclo 1 fica congelado: placar, Obra e Campeonato do ciclo 1 usam o retrato dos hábitos
 // gravado em users/{uid}/ciclo/c1 (cópia do fechamento), e não a tabela de hábitos atual, que passa a ser ajustada para o ciclo 2.
 const CICLOS={
-  1:{n:1,ini:"2026-09-29",fim:"2026-12-20",txt:"29/09 → 20/12/2026",bal:"21 a 27/12/2026",obra:true},
-  2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"28/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false},
+  // sem = dia em que a semana começa (as semanas contam a partir de ini, então ini deve cair nesse dia)
+  1:{n:1,ini:"2026-09-29",fim:"2026-12-20",txt:"29/09 → 20/12/2026",bal:"21 a 27/12/2026",obra:true,sem:"ter"},
+  2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"28/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false,sem:"seg"}, // decisão de 21/12: de segunda a domingo
 };
 const cIni=c=>new Date(CICLOS[c].ini+"T00:00:00"), cFim=c=>new Date(CICLOS[c].fim+"T23:59:59");
 const CICLO_VIGENTE = new Date() >= cIni(2) ? 2 : 1;
@@ -2037,7 +2038,8 @@ $("#dConqList").addEventListener("click",e=>{ const b=e.target.closest("[data-cq
 let CQP="semana", CQREF=today0();
 function cqIntervalo(){ const r=new Date(CQREF);
   if(CQP==="dia") return [key(r),key(r),`${pad(r.getDate())}/${pad(r.getMonth()+1)}`];
-  if(CQP==="semana"){ const i=new Date(r.getTime()-r.getDay()*DAY), f=new Date(i.getTime()+6*DAY); return [key(i),key(f),`${pad(i.getDate())}/${pad(i.getMonth()+1)} a ${pad(f.getDate())}/${pad(f.getMonth()+1)}`]; }
+  // 21/12: do ciclo 2 em diante (28/12) a semana vai de segunda a domingo; antes, de domingo a sábado
+  if(CQP==="semana"){ const desc=key(r)>=CICLOS[2].ini?(r.getDay()+6)%7:r.getDay(), i=new Date(r.getTime()-desc*DAY), f=new Date(i.getTime()+6*DAY); return [key(i),key(f),`${pad(i.getDate())}/${pad(i.getMonth()+1)} a ${pad(f.getDate())}/${pad(f.getMonth()+1)}`]; }
   const i=new Date(r.getFullYear(),r.getMonth(),1), f=new Date(r.getFullYear(),r.getMonth()+1,0);
   return [key(i),key(f),i.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})]; }
 function cqVisiveis(){ const [a,b]=cqIntervalo(); return CONQ.filter(c=>c.dia>=a&&c.dia<=b).sort((x,y)=>(x.ordem??0)-(y.ordem??0)); }
