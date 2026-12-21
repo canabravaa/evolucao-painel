@@ -658,6 +658,13 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       <div class="rule"><span class="eyebrow">Regra de ouro</span><p><strong>Execução ≥ 85% toda semana.</strong> O resultado é consequência; o que se controla são as táticas.</p></div>
       <div class="rule"><span class="eyebrow">⚡ Velocidade, em tudo</span><ul><li>Tempo-limite e definição de pronto</li><li>Versão 1 rápida, feedback cedo</li><li>Disparar primeiro o que depende de terceiros</li><li>Medir previsto × real</li></ul></div>
     </div>
+    <div id="c2Hab" hidden>
+      <div class="sec-head"><h2>🧩 Hábitos do Ciclo 2 · rascunho</h2><span class="eyebrow" id="c2Cnt">—</span></div>
+      <p class="note">Planejamento: nada aqui muda os hábitos que você marca hoje. Regra da sessão 1: todo hábito nasce <b>encadeado</b> a um já consolidado (gatilho), com uma <b>versão mínima</b>. Limite de 12 em controle (os automáticos não contam). O rascunho é aplicado na sessão 4 (26/12) e vale a partir de 28/12.</p>
+      <div class="tbl"><table><thead><tr><th>Hábito</th><th>No ciclo 2</th><th>Encadeado a (gatilho)</th><th>Versão mínima</th><th>Tática</th></tr></thead><tbody id="c2Body"></tbody></table></div>
+      <form class="cq-add" id="c2Form" style="margin-top:10px"><input type="text" id="c2Nome" placeholder="Novo hábito para o ciclo 2 (ex.: Suplementos do dia seguinte prontos)" autocomplete="off" required><button class="btn primary" type="submit">+ Incluir</button></form>
+      <p class="muted" style="font-size:.85rem" id="c2Msg"></p>
+    </div>
     <div id="goals" style="display:grid;gap:18px"></div>
     <div><h2 style="margin-bottom:8px">Marcos</h2><ul class="miles" id="miles"></ul></div>
     <div>
@@ -1027,6 +1034,7 @@ onAuthStateChanged(auth, async user => {
   onSnapshot(query(collection(db,"users",UID,"breaks"), where("dia",">=",key(new Date(today0().getTime()-DAY)))), snap => { BRK = snap.docs.map(d=>({id:d.id,...d.data()})); renderBreak(); drawLog(); });
   onSnapshot(doc(db,"users",UID,"atividades","resumo"), s => { ATV = s.exists() ? s.data() : null; renderAtv(); });
   onSnapshot(doc(db,"users",UID,"ciclo","candidatos"), s => { CAND = s.exists() ? s.data() : null; renderCand(CAND); renderBal(); });
+  onSnapshot(doc(db,"users",UID,"ciclo","c2"), s => { C2 = s.exists() ? s.data() : null; renderC2Hab(); });
   onSnapshot(doc(db,"users",UID,"ciclo","c1"), s => { HAB_C1 = s.exists() ? (s.data().habitos||null) : null; renderAll(); });
   onSnapshot(doc(db,"users",UID,"ciclo","balanco"), s => { BAL = s.exists() ? s.data() : {}; renderBal(); });
   // Tabela de hábitos: na primeira vez grava os 18 hábitos atuais; depois a tela passa a ler daqui
@@ -1386,6 +1394,7 @@ function renderAll(){
   try{ renderMinimo(); }catch(e){ console.error("Mínimo:",e); }
   try{ renderCampeonato(); }catch(e){ console.error("Campeonato:",e); }
   try{ renderBal(); }catch(e){ console.error("Balanço:",e); }
+  try{ renderC2Hab(); }catch(e){ console.error("Ciclo 2:",e); }
   $("#goals").innerHTML=!goalsC().length?`<article class="goal"><div class="goal-top"><h3>🎯 Metas do Ciclo ${CICLO}</h3><span class="eyebrow">em preparação</span></div><p class="muted">As metas, as táticas (T1–T10) e os hábitos do Ciclo ${CICLO} saem da sessão 4 do balanço (sexta 26/12) e entram aqui antes de ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}. Enquanto isso, a nota de execução usa os hábitos ativos com tática.</p></article>`:GOALS.map((g,i)=>`<article class="goal"><div class="goal-top"><h3>${g.icon} Meta ${i+1} · ${g.name}</h3><span class="eyebrow">${g.tactics.reduce((a,t)=>a+t[2],0)} táticas / semana</span></div><p class="muted">${g.target}</p><div class="cols"><div class="tbl"><table><thead><tr><th>Indicador</th><th class="r">Base</th><th class="r">Atual</th><th class="r">Meta</th></tr></thead><tbody>${IND[i].map(x=>`<tr><td>${x[0]}<br><span class="kind">${x[1]}</span></td><td class="r num">${x[2]}</td><td class="r num">${x[3]}</td><td class="r num">${x[4]}</td></tr>`).join("")}</tbody></table></div><div class="tbl"><table><thead><tr><th>Tática</th><th class="r">Por semana</th></tr></thead><tbody>${g.tactics.map(t=>`<tr><td><span class="kind">${t[0]}</span> ${t[1]}</td><td class="r num">${t[2]}×</td></tr>`).join("")}</tbody></table></div></div></article>`).join("");
   $("#miles").innerHTML=milesC().map(m=>`<li class="${m[0]<cw?"done":""}"><span class="w">S${m[0]}</span><span class="num muted" style="font-size:.85rem">${m[1]}</span><span>${m[2]}</span></li>`).join("");
 
@@ -1822,6 +1831,43 @@ function renderPrjTab(){
 
 // ================= CANDIDATOS AO CICLO 2 =================
 // Fonte: tabela do Backlog de Melhorias no Obsidian (sync-candidatos.mjs). O painel só exibe.
+// ---------- Rascunho dos hábitos do Ciclo 2 (21/12): users/{uid}/ciclo/c2 = {habitos:{id:{acao,gatilho,minima,tatica}}, novos:[{id,nome,acao,gatilho,minima,tatica}]} ----------
+let C2 = null;
+// ponto de partida, vindo da sessão 1 do balanço (só aparece enquanto o rascunho não foi editado)
+const C2_PADRAO = {
+  habitos:{ hrv:{acao:"mantem",gatilho:"ao acordar"}, treino:{acao:"mantem",gatilho:"rotina da manhã (corrida/academia)"},
+    med:{acao:"ajusta",gatilho:"logo após o HRV",minima:"2 min"}, cama:{acao:"ajusta",gatilho:"celular fora às 21:00",minima:"22:30 vale parcial (alvo 22:00)"} },
+  novos:[{id:"n1",nome:"Suplementos do dia seguinte prontos",acao:"novo",gatilho:"logo após tomar os do dia",minima:"separar a dose de amanhã"}]
+};
+const C2_ACOES=[["","— decidir"],["mantem","✓ Mantém"],["ajusta","✎ Ajusta"],["pausa","⏸ Pausa"]];
+const c2Dados = () => C2 || C2_PADRAO;
+function renderC2Hab(){
+  const box=$("#c2Hab"); if(!box) return; box.hidden = CICLO!==2; if(CICLO!==2) return;
+  const D=c2Dados(), HB=D.habitos||{}, NV=D.novos||[];
+  const lista=HABITOS.filter(h=>h.status!=="consolidado").slice().sort((a,b)=>(a.ordem??99)-(b.ordem??99));
+  const tSel=(v)=>`<select data-f="tatica"><option value="">—</option>${Array.from({length:10},(_,i)=>"T"+(i+1)).map(t=>`<option${t===v?" selected":""}>${t}</option>`).join("")}</select>`;
+  const inp=(f,v,ph)=>`<input type="text" data-f="${f}" value="${escH(v||"")}" placeholder="${ph}" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);width:100%">`;
+  const linha=(id,nome,extra,x,novo)=>`<tr data-c2="${id}"${novo?' data-novo="1"':""}><td>${escH(nome)}${extra}</td><td>${novo?`<span class="chip good">＋ novo</span> <button type="button" class="btn" data-c2x="${id}" style="padding:2px 8px;font-size:.8rem">×</button>`:`<select data-f="acao">${C2_ACOES.map(([v,t])=>`<option value="${v}"${(x.acao||"")===v?" selected":""}>${t}</option>`).join("")}</select>`}</td><td>${inp("gatilho",x.gatilho,"depois de…")}</td><td>${inp("minima",x.minima,"o mínimo que conta")}</td><td>${tSel(x.tatica)}</td></tr>`;
+  $("#c2Body").innerHTML = lista.map(h=>{ const x=HB[h.id]||{acao:h.auto?"mantem":""}; return linha(h.id,h.nome,` <span class="kind">${h.status==="pausado"?"pausado hoje":""}${h.auto?" · automático":""}${h.tatica?" · ciclo 1: "+h.tatica:""}</span>`,x,false); }).join("")
+    + NV.map(n=>linha(n.id,n.nome,"",n,true)).join("");
+  const emCtrl = lista.filter(h=>!h.auto && ["mantem","ajusta"].includes((HB[h.id]||{}).acao)).length + NV.length;
+  const indef = lista.filter(h=>!(HB[h.id]||{}).acao && !h.auto).length;
+  $("#c2Cnt").textContent=`${emCtrl} de 12 em controle${emCtrl>12?" ⚠ acima do limite":""} · ${indef} a decidir`;
+  $("#c2Cnt").style.color = emCtrl>12 ? "var(--crit)" : "";
+  $("#c2Msg").textContent = C2 ? `Rascunho salvo${C2.atualizadoMs?" · "+new Date(C2.atualizadoMs).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}` : "Sugestão inicial da sessão 1 (ainda não salva: qualquer alteração grava o rascunho).";
+}
+async function salvarC2(D,msg){ if(!UID) return; C2={...D,atualizadoMs:Date.now()}; renderC2Hab();
+  try{ await setDoc(doc(db,"users",UID,"ciclo","c2"),{habitos:D.habitos||{},novos:D.novos||[],atualizadoMs:Date.now()}); if(msg) $("#c2Msg").textContent=msg; }catch(e){ $("#c2Msg").textContent="Não salvou: "+e.code; } }
+let C2T=null;
+$("#c2Body").addEventListener("change",e=>{ const el=e.target.closest("[data-f]"), tr=e.target.closest("[data-c2]"); if(!el||!tr) return;
+  const D=JSON.parse(JSON.stringify(c2Dados())), id=tr.dataset.c2, f=el.dataset.f, v=el.value.trim();
+  if(tr.dataset.novo){ const n=(D.novos||[]).find(x=>x.id===id); if(n) n[f]=v; } else { D.habitos=D.habitos||{}; D.habitos[id]={...(D.habitos[id]||{}),[f]:v}; }
+  clearTimeout(C2T); C2T=setTimeout(()=>salvarC2(D),300); });
+$("#c2Body").addEventListener("click",e=>{ const b=e.target.closest("[data-c2x]"); if(!b) return;
+  const D=JSON.parse(JSON.stringify(c2Dados())); D.novos=(D.novos||[]).filter(n=>n.id!==b.dataset.c2x); salvarC2(D,"Removido do rascunho."); });
+$("#c2Form").addEventListener("submit",e=>{ e.preventDefault(); const nome=$("#c2Nome").value.trim(); if(!nome) return;
+  const D=JSON.parse(JSON.stringify(c2Dados())); D.novos=[...(D.novos||[]),{id:"n"+Date.now(),nome,acao:"novo"}]; $("#c2Nome").value=""; salvarC2(D,"Incluído no rascunho."); });
+
 function renderCand(d){
   const its=d?.itens||[], esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const ordem=s=>/✅/.test(s)?0:/⭐/.test(s)?1:/⏸/.test(s)?3:2;
