@@ -434,7 +434,8 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
 <div class="wrap" id="app" hidden>
   <header style="display:grid;gap:8px">
     <div class="topbar">
-      <p class="eyebrow">Projeto Evolução · Ciclo 1 · 29/09 → 20/12/2026</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><p class="eyebrow" id="cicloTxt">Projeto Evolução · Ciclo 1 · 29/09 → 20/12/2026</p>
+        <div class="seg" id="cicloSel" role="group" aria-label="Ciclo"><button type="button" data-c="1" aria-pressed="true">Ciclo 1</button><button type="button" data-c="2" aria-pressed="false">Ciclo 2</button></div></div>
       <span class="who"><i class="sync" id="sync" title="sincronização"></i><span id="whoMail"></span><button id="btnLogout">Sair</button></span>
     </div>
     <h1>Bloco de 12 semanas</h1>
@@ -790,7 +791,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
 
   <!-- CAMPEONATO (03/12): o ciclo como um Brasileirão de 38 rodadas; 12 semanas = 38 rodadas; pontos = execução semanal -->
   <section class="panel" id="p-campeonato" hidden>
-    <div class="sec-head"><h2>Brasileirão do Ciclo 1</h2><span class="eyebrow" id="cpRod">—</span></div>
+    <div class="sec-head"><h2 id="cpTit">Brasileirão do Ciclo 1</h2><span class="eyebrow" id="cpRod">—</span></div>
     <div class="cp-top">
       <div class="tcard"><span class="eyebrow">Sua posição</span><span class="cp-pos" id="cpPos">—</span><span class="muted" id="cpZona" style="font-size:.85rem"></span></div>
       <div class="tcard"><span class="eyebrow">Narrador diz</span><p class="ob-msg" id="cpMsg" style="font-size:1.25rem">—</p><p class="muted" id="cpSub" style="font-size:.85rem;margin:0"></p></div>
@@ -862,7 +863,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     <p class="note">Desligar uma aba só a esconde: os dados continuam guardados e ela volta igual quando for religada. A Configuração fica sempre visível.</p>
   </section>
 
-  <footer><b class="num">versão 18/12 · 🔎 aba Balanço do ciclo</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
+  <footer><b class="num">versão 21/12 · 🔁 seletor Ciclo 1 / Ciclo 2 (ciclo 1 congelado)</b> · Projeto Evolução · dados no Firebase, acesso só pelo login autorizado · Fonte do plano: Obsidian (Direção/Ciclo 1 - 12 Semanas)</footer>
 </div>
 
 <script type="module">
@@ -876,7 +877,19 @@ const pad = n => String(n).padStart(2,"0");
 const DAY = 864e5;
 
 // ================= PLANO DO CICLO (fixo) =================
-const START = new Date(2026,8,29), END = new Date(2026,11,20,23,59,59);
+// 21/12: ciclos configuráveis. O ciclo 1 fica congelado: placar, Obra e Campeonato do ciclo 1 usam o retrato dos hábitos
+// gravado em users/{uid}/ciclo/c1 (cópia do fechamento), e não a tabela de hábitos atual, que passa a ser ajustada para o ciclo 2.
+const CICLOS={
+  1:{n:1,ini:"2026-09-29",fim:"2026-12-20",txt:"29/09 → 20/12/2026",bal:"21 a 27/12/2026",obra:true},
+  2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"28/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false},
+};
+const cIni=c=>new Date(CICLOS[c].ini+"T00:00:00"), cFim=c=>new Date(CICLOS[c].fim+"T23:59:59");
+const CICLO_VIGENTE = new Date() >= cIni(2) ? 2 : 1;
+// a escolha fica salva no aparelho, mas volta ao ciclo vigente quando ele muda (ex.: em 28/12 abre no Ciclo 2)
+let CICLO = (()=>{ try{ const [v,vig]=String(localStorage.getItem("evoCiclo")||"").split("@").map(Number); return CICLOS[v]&&vig===CICLO_VIGENTE?v:CICLO_VIGENTE; }catch(e){ return CICLO_VIGENTE; } })();
+let START = cIni(CICLO), END = cFim(CICLO);
+let HAB_C1 = null; // retrato dos hábitos no fechamento do ciclo 1 (ciclo/c1.habitos)
+const habCiclo = c => (c===1 && HAB_C1) ? HAB_C1 : HABITOS;
 // ================= HÁBITOS: tabela users/{uid}/habitos no Firebase =================
 // Cada hábito: id (= campo da marcação no dia), nome, grupo, dias da semana em que se aplica (0 = domingo),
 // peso na nota do dia, tática do ciclo (T1–T10), status (ativo | pausado | consolidado) e auto (marcado por robô).
@@ -938,6 +951,10 @@ const GOALS = [
   {icon:"⚡",name:"Execução e velocidade",target:"Big 3 com tempo-limite em todo dia útil, média ≥ 2 de 3 concluídos, 12 de 12 revisões semanais.",tactics:[["T5","Big 3 escrito até 09:15",5],["T6","Fechamento do dia às 17:45",5],["T7","Revisão semanal no domingo",1],["T8","Bloco de foco com celular longe",5]]},
   {icon:"💰",name:"Financeiro de curto prazo",target:"Resolver as 5 pendências da lista de curto prazo e renegociar 3 serviços.",tactics:[["T9","Uma ação financeira no sábado",1],["T10","Atualizar orçamento da semana",1]]},
 ];
+// Ciclo 2: metas e táticas saem da sessão 4 do balanço (26/12); marcos provisórios
+const GOALS2 = [];
+const MILES2 = [[1,"03/01","Primeira revisão semanal (domingo ao acordar)"],[6,"07/02","Revisão do meio do ciclo"],[12,"21/03","Fechamento das metas"],[13,"28/03","Balanço e desenho do Ciclo 3"]];
+const goalsC = (c=CICLO) => c===1 ? GOALS : GOALS2, milesC = (c=CICLO) => c===1 ? MILES : MILES2;
 const MILES = [[1,"04/10","Primeira revisão semanal + linha de base do sono"],[2,"11/10","Meta de economia definida · decisão sobre a creatina (12/10)"],[4,"25/10","Deitar até 22:00 em 5 de 7 noites pela primeira vez"],[6,"08/11","Revisão do meio do ciclo"],[9,"29/11","3 de 5 pendências financeiras resolvidas"],[12,"20/12","Fechamento das metas"],[13,"27/12","Balanço e desenho do Ciclo 2"]];
 const METHODS = [
   ["12 Week Year","on","O ciclo de 12 semanas vale como um \"ano\". Três metas, táticas semanais e nota de execução ≥ 85%.","Aba Ciclo"],
@@ -1009,6 +1026,7 @@ onAuthStateChanged(auth, async user => {
   onSnapshot(query(collection(db,"users",UID,"breaks"), where("dia",">=",key(new Date(today0().getTime()-DAY)))), snap => { BRK = snap.docs.map(d=>({id:d.id,...d.data()})); renderBreak(); drawLog(); });
   onSnapshot(doc(db,"users",UID,"atividades","resumo"), s => { ATV = s.exists() ? s.data() : null; renderAtv(); });
   onSnapshot(doc(db,"users",UID,"ciclo","candidatos"), s => { CAND = s.exists() ? s.data() : null; renderCand(CAND); renderBal(); });
+  onSnapshot(doc(db,"users",UID,"ciclo","c1"), s => { HAB_C1 = s.exists() ? (s.data().habitos||null) : null; renderAll(); });
   onSnapshot(doc(db,"users",UID,"ciclo","balanco"), s => { BAL = s.exists() ? s.data() : {}; renderBal(); });
   // Tabela de hábitos: na primeira vez grava os 18 hábitos atuais; depois a tela passa a ler daqui
   let habSemeado=false;
@@ -1073,7 +1091,7 @@ function notaDia(d,k){
   return { nota:Math.round(grupos.reduce((a,g)=>a+g.pts,0)*esc), possivel:Math.round(grupos.reduce((a,g)=>a+g.pos,0)*esc), grupos };
 }
 const agoraH = () => { const n=new Date(); return n.getHours()+n.getMinutes()/60; };
-function curWeekOf(d){ return d < START ? 0 : Math.min(13, Math.floor((d-START)/DAY/7)+1); }
+function curWeekOf(d,c=CICLO){ const S0=cIni(c); return d < S0 ? 0 : d > cFim(c) ? 13 : Math.min(12, Math.floor((d-S0)/DAY/7)+1); } // depois do fim = semana 13 (balanço)
 
 // ================= ABAS =================
 const tabs = [...document.querySelectorAll("#tablist button")];
@@ -1101,37 +1119,48 @@ function tick(){
   $("#nextWhat").textContent=next.w; $("#nextClock").textContent=fmt(target-now); $("#nextAt").textContent=`às ${next.t}${tomorrow?" (amanhã)":""}`;
   const p=Math.min(1,Math.max(0,(minNow-290)/(1320-290)));
   $("#dayFill").style.width=(p*100)+"%"; $("#dayNow").style.left=`calc(${p*100}% - 1px)`;
-  const c=END-now, d=Math.max(0,Math.floor(c/DAY));
+  const antes=now<START, c=Math.max(0,(antes?START:END)-now), d=Math.floor(c/DAY);
   $("#cycClock").innerHTML=`${d}<small>d</small> ${pad(Math.floor(c%DAY/36e5))}<small>h</small> ${pad(Math.floor(c%36e5/6e4))}<small>m</small>`;
-  const cw=curWeekOf(today0()); const m=MILES.find(x=>x[0]>=cw)||MILES[MILES.length-1];
-  $("#cycSub").textContent=`${Math.ceil(d/7)} semanas restantes · próximo marco: ${m[2]}`;
+  const cw=curWeekOf(today0()), ML=milesC(); const m=ML.find(x=>x[0]>=cw)||ML[ML.length-1];
+  $("#cycSub").textContent=antes?`para começar o Ciclo ${CICLO} · 1º marco: ${ML[0][2]}`:now>END?`Ciclo ${CICLO} encerrado · ${m[2]}`:`${Math.ceil(d/7)} semanas restantes · próximo marco: ${m[2]}`;
 }
 tick(); setInterval(tick,1000);
+// ================= SELETOR DE CICLO (21/12) =================
+function aplicarCiclo(){
+  START=cIni(CICLO); END=cFim(CICLO);
+  document.querySelectorAll("#cicloSel button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.c===CICLO)));
+  $("#cicloTxt").textContent=`Projeto Evolução · Ciclo ${CICLO} · ${CICLOS[CICLO].txt}${CICLO!==CICLO_VIGENTE?(CICLO<CICLO_VIGENTE?" · 🔒 congelado":" · em preparação"):""}`;
+  document.title=`Evolução · Ciclo ${CICLO}`;
+  try{ if(CFG) aplicarCfg(); else throw 0; }catch(e){ const ob=document.querySelector('[data-t="obra"]'); if(ob) ob.hidden=!CICLOS[CICLO].obra; } // CFG ainda não existe na 1ª chamada (carrega depois)
+}
+$("#cicloSel").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(!b) return; CICLO=+b.dataset.c;
+  try{ localStorage.setItem("evoCiclo",CICLO+"@"+CICLO_VIGENTE); }catch(err){} aplicarCiclo(); tick(); try{ renderAll(); }catch(err){ console.error(err); } });
+aplicarCiclo();
 
 // ================= RENDER =================
-function weekScores(){
-  const t0=today0(), out=[];
+function weekScores(c=CICLO){
+  const t0=today0(), out=[], S0=cIni(c);
   for(let w=1;w<=12;w++){
-    const ws=new Date(START.getTime()+(w-1)*7*DAY);
+    const ws=new Date(S0.getTime()+(w-1)*7*DAY);
     if(ws>t0){ out.push(null); continue; }
     // táticas = hábitos ativos marcados com T1–T10; planejado = dias da semana em que cada tática se aplica
-    const tat=HABITOS.filter(h=>h.tatica && h.status==="ativo");
-    let s=0, pl=0; for(let i=0;i<7;i++){ const k=key(new Date(ws.getTime()+i*DAY)); tat.forEach(h=>{ if(aplica(h,k)){ pl++; s+=val(DIAS[k]?.[h.id]); } }); }
+    const tat=habCiclo(c).filter(h=>h.tatica && h.status==="ativo");
+    let s=0, pl=0; for(let i=0;i<7;i++){ const k=key(new Date(ws.getTime()+i*DAY)); if(k>CICLOS[c].fim) break; tat.forEach(h=>{ if(aplica(h,k)){ pl++; s+=val(DIAS[k]?.[h.id]); } }); }
     out.push(pl?Math.round(s/pl*100):null);
   }
   return out;
 }
 // ================= OBRA (visão visual do ciclo) =================
 // Execução por semana só dos dias já fechados (até ontem), opcionalmente filtrando as táticas de uma meta
-function obraScores(tats){
-  const ontem=new Date(today0().getTime()-DAY), out=[];
-  const tat=HABITOS.filter(h=>h.tatica && h.status==="ativo" && (!tats || tats.includes(h.tatica)));
+function obraScores(tats,c=CICLO){
+  const ontem=new Date(today0().getTime()-DAY), out=[], S0=cIni(c);
+  const tat=habCiclo(c).filter(h=>h.tatica && h.status==="ativo" && (!tats || tats.includes(h.tatica)));
   for(let w=1;w<=12;w++){
     // fase base: a laje mede tijolos (dias válidos) ÷ 5
-    if(!tats && w>=BASE_INI && w<=BASE_FIM){ const ws0=new Date(START.getTime()+(w-1)*7*DAY); if(ws0>today0()){ out.push(null); continue; }
+    if(c===1 && !tats && w>=BASE_INI && w<=BASE_FIM){ const ws0=new Date(S0.getTime()+(w-1)*7*DAY); if(ws0>today0()){ out.push(null); continue; }
       out.push(Math.min(100,Math.round(baseSemana(w).filter(d=>d.ok).length/5*100))); continue; }
-    const ws=new Date(START.getTime()+(w-1)*7*DAY); let s=0, pl=0;
-    for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d>ontem) break; const k=key(d); tat.forEach(h=>{ if(aplica(h,k)){ pl++; s+=val(DIAS[k]?.[h.id]); } }); }
+    const ws=new Date(S0.getTime()+(w-1)*7*DAY); let s=0, pl=0;
+    for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d>ontem) break; const k=key(d); if(k>CICLOS[c].fim) break; tat.forEach(h=>{ if(aplica(h,k)){ pl++; s+=val(DIAS[k]?.[h.id]); } }); }
     out.push(pl?Math.round(s/pl*100):null);
   }
   return out;
@@ -1144,7 +1173,7 @@ function mItensDia(k){ const x=DIAS[k]||{}, dom=new Date(k+"T12:00:00").getDay()
   return M_ITENS.map(([id])=>id==="treino"&&dom?true:x[id]==="y"); }
 const mFeitos=k=>mItensDia(k).filter(Boolean).length, diaValido=k=>mFeitos(k)>=3;
 function baseSemana(w){ // dias válidos da semana w (dias fechados até ontem, + hoje se já válido)
-  const ws=new Date(START.getTime()+(w-1)*7*DAY), t0=today0(), dias=[];
+  const ws=new Date(cIni(1).getTime()+(w-1)*7*DAY), t0=today0(), dias=[];
   for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY), k=key(d); dias.push({k,d,fut:d>t0,hoje:+d===+t0,n:mFeitos(k),ok:diaValido(k)}); }
   return dias;
 }
@@ -1154,7 +1183,7 @@ function renderMinimo(){
   $("#mTitle").textContent=`Mínimo de hoje · ${pad(t0.getDate())}/${pad(t0.getMonth()+1)}`;
   $("#mSub").textContent=`${feitos.filter(Boolean).length} de 4 · ${diaValido(k)?"dia válido ✓":"3 de 4 = dia válido"}${fer?" · 🏖️ férias":""}`;
   $("#mItens").innerHTML=M_ITENS.map(([id,ic,n,min],i)=>`<button type="button" class="m-item${feitos[i]?" on":""}" data-m="${id}"${id==="treino"&&dom?" disabled":""}><span class="ic">${ic}</span><b>${n}</b><small>${id==="treino"&&dom?"domingo: descanso conta":min}</small></button>`).join("");
-  const cw=curWeekOf(t0), dias=baseSemana(Math.min(cw,12)), val=dias.filter(d=>d.ok).length;
+  const cw=curWeekOf(t0,1), dias=baseSemana(Math.min(cw,12)), val=dias.filter(d=>d.ok).length;
   const SD=["dom","seg","ter","qua","qui","sex","sáb"];
   $("#mBricks").innerHTML=dias.map(d=>`<div><i class="${d.ok?"ok":d.n>=2&&!d.fut?"meio":""}${d.hoje?" hoje":""}${d.fut?" fut":""}" title="${d.k}: ${d.n} de 4"></i>${SD[d.d.getDay()]}</div>`).join("");
   $("#mLajeTxt").textContent=`· S${Math.min(cw,12)} · ${val} de 5 tijolos ${val>=5?"· laje acesa 🔆":""}`;
@@ -1181,8 +1210,8 @@ const CP_CLUBES=[["Palmeiras",2.10],["Flamengo",2.02],["Botafogo",1.92],["Fortal
 const cpRnd=s=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 // desde 03/12 a tabela anda dia a dia: 84 dias = 38 rodadas; conta os dias fechados (até ontem)
 const CP_DIAS=84, cpRodDia=d=>Math.round(Math.max(0,Math.min(CP_DIAS,d))*CP_ROD/CP_DIAS);
-function cpTabela(){
-  const dF=Math.max(0,Math.min(CP_DIAS,Math.round((today0()-START)/DAY))), fechadas=Math.ceil(dF/7), J=cpRodDia(dF), sc=obraScores();
+function cpTabela(c=CICLO){
+  const dF=Math.max(0,Math.min(CP_DIAS,Math.round((today0()-cIni(c))/DAY))), fechadas=Math.ceil(dF/7), J=cpRodDia(dF), sc=obraScores(undefined,c);
   const T=CP_CLUBES.map(([n,f],i)=>{ const r=[]; for(let k=1;k<=J;k++){ const x=cpRnd(i*1000+k*7+11), d=.27, pv=Math.max(.05,(f-d)/3); r.push(x<pv?"V":x<pv+d?"E":"D"); } return {n,r}; });
   const eu={n:"Evolução FC (você)",eu:true,r:[],sem:[]};
   for(let w=1;w<=fechadas;w++){ const rod=cpRodDia(Math.min(dF,7*w))-cpRodDia(7*(w-1)), s=sc[w-1]??0, pts=Math.round(rod*3*s/100); if(!rod) continue;
@@ -1197,10 +1226,11 @@ function renderCampeonato(){
   const {all,J,fechadas,dF}=cpTabela(), pos=all.findIndex(t=>t.eu)+1, me=all[pos-1];
   const zona=p=>p<=4?"z-lib":p<=6?"z-pre":p<=12?"z-sul":p>=17?"z-reb":"";
   const nomeZona=p=>p<=4?"Libertadores":p<=6?"Pré-Libertadores":p<=12?"Sul-Americana":p>=17?"Zona de rebaixamento":"Meio da tabela";
-  $("#cpRod").textContent=`Rodada ${J} de 38 · dia ${dF} de 84 (atualiza todo dia com o dia fechado)`;
+  $("#cpTit").textContent=`Brasileirão do Ciclo ${CICLO}`;
+  $("#cpRod").textContent=J?`Rodada ${J} de 38 · dia ${dF} de 84 (atualiza todo dia com o dia fechado)`:`Rodada 0 de 38 · começa em ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}`;
   $("#cpBody").innerHTML=all.map((t,i)=>`<tr class="${zona(i+1)}${t.eu?" eu":""}"><td>${i+1}</td><td>${t.n}</td><td class="r num"><b>${t.P}</b></td><td class="r num">${t.J}</td><td class="r num">${t.V}</td><td class="r num">${t.E}</td><td class="r num">${t.D}</td><td class="r num">${t.J?Math.round(t.P/(t.J*3)*100):0}</td><td class="f">${t.r.slice(-5).map(x=>`<i class="${x}" title="${x}"></i>`).join("")}</td></tr>`).join("");
   $("#cpPos").textContent=J?`${pos}º`:"—"; $("#cpZona").textContent=J?`${nomeZona(pos)} · ${me.P} pts`:"";
-  if(!J){ $("#cpMsg").textContent="O campeonato começa quando a 1ª semana fechar."; return; }
+  if(!J){ $("#cpMsg").textContent=CICLO>1&&today0()<START?`Tabela zerada: o Ciclo ${CICLO} começa em ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}. Mesmos adversários e regras.`:"O campeonato começa quando o 1º dia fechar."; $("#cpSub").textContent=""; return; }
   const g4=all[3].P, z4=all[16].P, falta=38-J, ult=me.sem[me.sem.length-1];
   const ppg=me.J?me.P/me.J:0, proj=Math.round(me.P+ppg*falta);
   $("#cpMsg").innerHTML = pos<=4 ? `Evolução FC no <b>G4</b>! ${pos===1?"Líder do campeonato.":`${all[0].P-me.P} pts do líder.`}`
@@ -1219,7 +1249,7 @@ const OB_FASES=[
 const svgEl=(tag,at,par,txt)=>{ const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in at) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; par.appendChild(e); return e; };
 function renderObra(){
   const svg=$("#obSvg"); if(!svg) return;
-  const cw=Math.max(1,curWeekOf(today0())), sc=obraScores(), fase=OB_FASES.find(f=>cw>=f.de&&cw<=f.ate);
+  const cw=Math.max(1,curWeekOf(today0(),1)), sc=obraScores(undefined,1), fase=OB_FASES.find(f=>cw>=f.de&&cw<=f.ate);
   const feitas=sc.slice(0,Math.min(cw,12)).filter(v=>v!=null), media=feitas.length?Math.round(feitas.reduce((a,b)=>a+b,0)/feitas.length):null;
   const acesas=feitas.filter(v=>v>=85).length, fisico=Math.round(sc.reduce((a,b)=>a+(b||0),0)/12);
   $("#obHere").textContent=cw===13?"Semana 13":`Semana ${cw} de 12`;
@@ -1245,9 +1275,9 @@ function renderObra(){
   $("#obMarco").textContent=`S${m[0]} · ${m[1]} · ${m[2]}`;
   $("#obPhases").innerHTML=OB_FASES.map(f=>`<div class="ob-phase${f===fase?" now":""}"><span class="eyebrow">${f.de===f.ate?"S"+f.de:`S${f.de}–S${f.ate}`}</span><h3>${f.n}</h3><p>${f.t}</p></div>`).join("");
   $("#obPillars").innerHTML=GOALS.map(g=>{
-    const ws=obraScores(g.tactics.map(t=>t[0])), vs=ws.slice(0,Math.min(cw,12)).filter(v=>v!=null), p=vs.length?Math.round(vs.reduce((a,b)=>a+b,0)/vs.length):null;
+    const ws=obraScores(g.tactics.map(t=>t[0]),1), vs=ws.slice(0,Math.min(cw,12)).filter(v=>v!=null), p=vs.length?Math.round(vs.reduce((a,b)=>a+b,0)/vs.length):null;
     const cls=(v,i)=>[(i+1>cw||v==null)?"":v>=85?"hi":v>=50?"md":"lo", i+1===cw?"cur":""].join(" ");
-    const ativas=new Set(HABITOS.filter(h=>h.tatica&&h.status==="ativo").map(h=>h.tatica));
+    const ativas=new Set(habCiclo(1).filter(h=>h.tatica&&h.status==="ativo").map(h=>h.tatica));
     return `<div class="ob-pillar"><span class="eyebrow">${g.icon} ${g.name}</span><span class="pct" style="color:${p!=null&&p>=85?"var(--lit)":"inherit"}">${p==null?`<span class="muted" style="font-size:1rem">sem tática ativa</span>`:p+"%"}</span><div class="ob-cells">${ws.map((v,i)=>`<i class="${cls(v,i)}" title="S${i+1}: ${v==null?"sem registro":v+"%"}"></i>`).join("")}</div><p class="muted" style="font-size:.85rem">${g.target}</p><ul>${g.tactics.map(t=>ativas.has(t[0])?`<li>${t[0]} · ${t[1]}</li>`:`<li style="opacity:.55">${t[0]} · ${t[1]} <i>(fora da marcação)</i></li>`).join("")}</ul></div>`;
   }).join("");
 
@@ -1317,10 +1347,11 @@ function lastVal(f){ const ks=sortedKeys().filter(k=>DIAS[k][f]!=null); return k
 function avgLast(f,n=7){ const vs=sortedKeys().map(k=>DIAS[k][f]).filter(v=>typeof v==="number").slice(-n); return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null; }
 
 function renderAll(){
-  const t0=today0(), total=Math.round((new Date(2026,11,20)-START)/DAY)+1, el=Math.min(total,Math.max(0,Math.round((t0-START)/DAY)+1)), cw=curWeekOf(t0);
+  const t0=today0(), total=Math.round((cFim(CICLO)-START)/DAY), el=Math.min(total,Math.max(0,Math.round((t0-START)/DAY)+1)), cw=curWeekOf(t0);
   $("#prog").style.width=Math.max(1,el/total*100)+"%";
-  $("#progTxt").textContent=`Dia ${el} de ${total} · Semana ${Math.min(cw,12)} de 12 · ${Math.round(el/total*100)}% do ciclo`;
-  const ks=sortedKeys(), inCycle=ks.filter(k=>k>="2026-09-29");
+  $("#progTxt").textContent= t0<START ? `Ciclo ${CICLO} começa em ${Math.round((START-t0)/DAY)} ${Math.round((START-t0)/DAY)===1?"dia":"dias"} (${CICLOS[CICLO].txt}) · em preparação`
+    : `Dia ${el} de ${total} · Semana ${Math.min(cw,12)} de 12 · ${Math.round(el/total*100)}% do ciclo${cw===13?" · semana 13 (balanço)":""}`;
+  const ks=sortedKeys(), inCycle=ks.filter(k=>k>=CICLOS[CICLO].ini&&k<=CICLOS[CICLO].fim);
   const camaK=inCycle.filter(k=>DIAS[k].cama); const camaOk=camaK.filter(k=>DIAS[k].cama==="y").length;
   const tel=avgLast("tela"), b3=avgLast("big3Feitos"), b3p=avgLast("big3PFeitos"), notas=inCycle.filter(k=>DIAS[k].nota==="y").length;
   const p21=lastVal("pos21"), peg=avgLast("pegadas"), soc=avgLast("social"), sc=weekScores(), scNow=sc[Math.min(cw,12)-1];
@@ -1339,7 +1370,7 @@ function renderAll(){
 
   // Ciclo
   let sum=0,cnt=0,hit=0;
-  const WK=[["29/09–04/10"],["05–11/10"],["12–18/10"],["19–25/10"],["26/10–01/11"],["02–08/11","meio"],["09–15/11"],["16–22/11"],["23–29/11"],["30/11–06/12"],["07–13/12"],["14–20/12","fim"],["21–27/12","balanço"]];
+  const dm=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}`, WK=Array.from({length:13},(_,i)=>{ const a=i<12?new Date(START.getTime()+i*7*DAY):new Date(END.getTime()+1000), b=i<11?new Date(a.getTime()+6*DAY):i===11?END:new Date(a.getTime()+6*DAY); return [`${dm(a)}–${dm(b)}`, i===5?"meio":i===11?"fim":i===12?"balanço":""]; });
   $("#weeks").innerHTML=WK.map(([d,tag],i)=>{ const n=i+1, p=n<=12?sc[i]:null, done=n<cw;
     if(p!=null&&done){sum+=p;cnt++;if(p>=85)hit++;}
     const col=p>=85?"var(--good)":p>=65?"var(--warn)":"var(--crit)";
@@ -1354,8 +1385,8 @@ function renderAll(){
   try{ renderMinimo(); }catch(e){ console.error("Mínimo:",e); }
   try{ renderCampeonato(); }catch(e){ console.error("Campeonato:",e); }
   try{ renderBal(); }catch(e){ console.error("Balanço:",e); }
-  $("#goals").innerHTML=GOALS.map((g,i)=>`<article class="goal"><div class="goal-top"><h3>${g.icon} Meta ${i+1} · ${g.name}</h3><span class="eyebrow">${g.tactics.reduce((a,t)=>a+t[2],0)} táticas / semana</span></div><p class="muted">${g.target}</p><div class="cols"><div class="tbl"><table><thead><tr><th>Indicador</th><th class="r">Base</th><th class="r">Atual</th><th class="r">Meta</th></tr></thead><tbody>${IND[i].map(x=>`<tr><td>${x[0]}<br><span class="kind">${x[1]}</span></td><td class="r num">${x[2]}</td><td class="r num">${x[3]}</td><td class="r num">${x[4]}</td></tr>`).join("")}</tbody></table></div><div class="tbl"><table><thead><tr><th>Tática</th><th class="r">Por semana</th></tr></thead><tbody>${g.tactics.map(t=>`<tr><td><span class="kind">${t[0]}</span> ${t[1]}</td><td class="r num">${t[2]}×</td></tr>`).join("")}</tbody></table></div></div></article>`).join("");
-  $("#miles").innerHTML=MILES.map(m=>`<li class="${m[0]<cw?"done":""}"><span class="w">S${m[0]}</span><span class="num muted" style="font-size:.85rem">${m[1]}</span><span>${m[2]}</span></li>`).join("");
+  $("#goals").innerHTML=!goalsC().length?`<article class="goal"><div class="goal-top"><h3>🎯 Metas do Ciclo ${CICLO}</h3><span class="eyebrow">em preparação</span></div><p class="muted">As metas, as táticas (T1–T10) e os hábitos do Ciclo ${CICLO} saem da sessão 4 do balanço (sexta 26/12) e entram aqui antes de ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}. Enquanto isso, a nota de execução usa os hábitos ativos com tática.</p></article>`:GOALS.map((g,i)=>`<article class="goal"><div class="goal-top"><h3>${g.icon} Meta ${i+1} · ${g.name}</h3><span class="eyebrow">${g.tactics.reduce((a,t)=>a+t[2],0)} táticas / semana</span></div><p class="muted">${g.target}</p><div class="cols"><div class="tbl"><table><thead><tr><th>Indicador</th><th class="r">Base</th><th class="r">Atual</th><th class="r">Meta</th></tr></thead><tbody>${IND[i].map(x=>`<tr><td>${x[0]}<br><span class="kind">${x[1]}</span></td><td class="r num">${x[2]}</td><td class="r num">${x[3]}</td><td class="r num">${x[4]}</td></tr>`).join("")}</tbody></table></div><div class="tbl"><table><thead><tr><th>Tática</th><th class="r">Por semana</th></tr></thead><tbody>${g.tactics.map(t=>`<tr><td><span class="kind">${t[0]}</span> ${t[1]}</td><td class="r num">${t[2]}×</td></tr>`).join("")}</tbody></table></div></div></article>`).join("");
+  $("#miles").innerHTML=milesC().map(m=>`<li class="${m[0]<cw?"done":""}"><span class="w">S${m[0]}</span><span class="num muted" style="font-size:.85rem">${m[1]}</span><span>${m[2]}</span></li>`).join("");
 
   // Hábitos e indicadores (abas próprias; o quadro de indicadores não é redesenhado durante uma edição)
   renderHab();
@@ -2074,7 +2105,7 @@ const BAL_SESS=[
 ];
 const BAL_ST={"":"a fazer",and:"em andamento",feita:"feita ✓"};
 // % de ✓ de um hábito na semana w (dias registrados) · média de um campo numérico na semana
-const balSemDias=w=>{ const ws=new Date(START.getTime()+(w-1)*7*DAY), out=[]; for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d<=today0()) out.push(key(d)); } return out; };
+const balSemDias=w=>{ const ws=new Date(cIni(1).getTime()+(w-1)*7*DAY), out=[]; for(let i=0;i<7;i++){ const d=new Date(ws.getTime()+i*DAY); if(d<=today0()&&key(d)<=CICLOS[1].fim) out.push(key(d)); } return out; };
 const balHab=id=>{ const r=[]; for(let w=1;w<=12;w++){ const vs=balSemDias(w).map(k=>DIAS[k]?.[id]).filter(v=>v==="y"||v==="n"||v==="p"); r.push(vs.length?Math.round(vs.reduce((a,v)=>a+val(v),0)/vs.length*100):null); } return r; };
 const balNum=id=>{ const r=[]; for(let w=1;w<=12;w++){ const vs=balSemDias(w).map(k=>DIAS[k]?.[id]).filter(v=>typeof v==="number"); r.push(vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null); } return r; };
 const balConc=aba=>{ const r=[]; for(let w=1;w<=12;w++){ const ks=balSemDias(w); r.push(ks.length?ITENS.filter(i=>i.aba===aba&&i.concluidoEm&&ks.includes(i.concluidoEm)).length:null); } return r; };
@@ -2102,8 +2133,8 @@ function renderBal(){
   const nf=BAL_SESS.filter(s=>st[s.id]==="feita").length;
   $("#balAnd").textContent=`${nf} de 4 feitas${prox?` · próxima: ${prox.dia}`:" · balanço concluído"}`;
   // 2 · placar
-  const sc=weekScores(), feitas=sc.filter(v=>v!=null), media=feitas.length?Math.round(feitas.reduce((a,b)=>a+b,0)/feitas.length):null, naMeta=feitas.filter(v=>v>=85).length;
-  let cp=null; try{ const t=cpTabela(); const p=t.all.findIndex(x=>x.eu)+1; cp={p,pts:t.all[p-1].P,J:t.J}; }catch(e){}
+  const sc=weekScores(1), feitas=sc.filter(v=>v!=null), media=feitas.length?Math.round(feitas.reduce((a,b)=>a+b,0)/feitas.length):null, naMeta=feitas.filter(v=>v>=85).length;
+  let cp=null; try{ const t=cpTabela(1); const p=t.all.findIndex(x=>x.eu)+1; cp={p,pts:t.all[p-1].P,J:t.J}; }catch(e){}
   const ks=sortedKeys().filter(k=>k>="2026-09-29"&&k<="2026-12-20");
   const m=f=>{ const v=ks.map(k=>DIAS[k][f]).filter(x=>typeof x==="number"); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
   const b3=m("big3Feitos"), b3p=m("big3PFeitos"), fx=v=>v==null?"—":String(Math.round(v*10)/10).replace(".",",");
@@ -2206,7 +2237,7 @@ document.querySelector("#p-queixas").addEventListener("click",async e=>{ const b
 // ---------- Configuração (09/12): users/{uid}/config/painel = {ocultas:[abas]} ----------
 function aplicarCfg(){
   const oc=new Set(CFG?.ocultas||[]);
-  tabs.forEach(b=>{ b.hidden=!b.dataset.fixa && oc.has(b.dataset.t); });
+  tabs.forEach(b=>{ b.hidden=!b.dataset.fixa && (oc.has(b.dataset.t) || (b.dataset.t==="obra" && !CICLOS[CICLO].obra)); });
   const atual=tabs.find(b=>b.getAttribute("aria-selected")==="true"); if(atual?.hidden) show(tabs.find(b=>!b.hidden).dataset.t);
   $("#cfgAbas").innerHTML=tabs.filter(b=>!b.dataset.fixa).map(b=>`<label><input type="checkbox" data-cfg="${b.dataset.t}" ${oc.has(b.dataset.t)?"":"checked"}> ${b.textContent}</label>`).join("");
   $("#cfgMsg").textContent=`${tabs.filter(b=>!b.hidden).length} de ${tabs.length} abas visíveis`;
