@@ -673,7 +673,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
     </div>
     <div id="c2Hab" hidden>
       <div class="sec-head"><h2>🧩 Hábitos do Ciclo 2</h2><span class="eyebrow" id="c2Cnt">—</span></div>
-      <p class="note">Regra da sessão 1: todo hábito nasce <b>encadeado</b> a um já consolidado (gatilho), com uma <b>versão mínima</b>. Limite de 12 em controle; as entregas semanais ficam fora dele. Vale a partir de 28/12.</p>
+      <p class="note">Regra da sessão 1: todo hábito nasce <b>encadeado</b> a um já consolidado (gatilho), com uma <b>versão mínima</b>. Limite de 12 em controle; as entregas semanais ficam fora dele. Vale desde 23/12 (Semana 0, ensaio); a nota e o placar contam a partir de 28/12.</p>
       <div class="tbl"><table><thead><tr><th>Hábito</th><th>No ciclo 2</th><th>Encadeado a (gatilho)</th><th>Versão mínima</th><th>Tática</th></tr></thead><tbody id="c2Body"></tbody></table></div>
       <form class="cq-add" id="c2Form" style="margin-top:10px"><input type="text" id="c2Nome" placeholder="Novo hábito para o ciclo 2 (ex.: Suplementos do dia seguinte prontos)" autocomplete="off" required><button class="btn primary" type="submit">+ Incluir</button></form>
       <p class="muted" style="font-size:.85rem" id="c2Msg"></p>
@@ -835,7 +835,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
   <!-- BALANÇO DO CICLO (18/12): semana 13. Roteiro das 4 sessões guiadas (no chat) + placar, pilares e diagnóstico. Estado em users/{uid}/ciclo/balanco -->
   <section class="panel" id="p-balanco" hidden>
     <div class="sec-head"><h2>🔎 Balanço do Ciclo 1</h2><span class="eyebrow" id="balResumo">semana 13 · 21 a 27/12</span></div>
-    <p class="muted" style="margin-top:-6px">As sessões acontecem no chat com o Claude (≈30 min, uma pergunta por vez). Esta aba mostra o roteiro, o que já foi feito e o que vai saindo de cada sessão. O ciclo 2 começa em 28/12.</p>
+    <p class="muted" style="margin-top:-6px">As sessões acontecem no chat com o Claude (≈30 min, uma pergunta por vez). Esta aba mostra o roteiro, o que já foi feito e o que vai saindo de cada sessão. O ciclo 2 começou em 23/12 com a Semana 0 (ensaio) e passa a contar em 28/12.</p>
 
     <div class="sec-head" style="margin-top:18px"><h2 style="font-size:1.1rem">1 · Andamento das sessões</h2><span class="eyebrow" id="balAnd">—</span></div>
     <div class="bal-tl" id="balSess"></div>
@@ -916,12 +916,14 @@ const DAY = 864e5;
 const CICLOS={
   // sem = dia em que a semana começa (as semanas contam a partir de ini, então ini deve cair nesse dia)
   1:{n:1,ini:"2026-09-29",fim:"2026-12-20",txt:"29/09 → 20/12/2026",bal:"21 a 27/12/2026",obra:true,sem:"ter"},
-  2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"28/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false,sem:"seg"}, // decisão de 21/12: de segunda a domingo
+  2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"23/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false,sem:"seg"}, // decisão de 21/12: de segunda a domingo
 };
 const cIni=c=>new Date(CICLOS[c].ini+"T00:00:00"), cFim=c=>new Date(CICLOS[c].fim+"T23:59:59");
 // Semana 0 (pedido de 23/12): ensaio do ciclo 2 de 23 a 27/12. Os hábitos novos já são marcados, mas sem nota do dia, e o placar,
 // o Campeonato e o Desafio só começam em 28/12 (tudo isso conta a partir de CICLOS[2].ini, que não muda).
 const S0={ini:"2026-12-23",fim:"2026-12-27"}, noEnsaio=k=>k>=S0.ini&&k<=S0.fim;
+// na Semana 0, as telas do ciclo 2 começam em 23/12; a medição continua em CICLOS[2].ini
+const ensaioAgora=()=>CICLO===2&&noEnsaio(key(today0())), diasS0=()=>[23,24,25,26,27].map(d=>`2026-12-${d}`);
 const CICLO_VIGENTE = new Date() >= new Date(S0.ini+"T00:00:00") ? 2 : 1;
 // a escolha fica salva no aparelho, mas volta ao ciclo vigente quando ele muda (ex.: em 28/12 abre no Ciclo 2)
 let CICLO = (()=>{ try{ const [v,vig]=String(localStorage.getItem("evoCiclo")||"").split("@").map(Number); return CICLOS[v]&&vig===CICLO_VIGENTE?v:CICLO_VIGENTE; }catch(e){ return CICLO_VIGENTE; } })();
@@ -1180,11 +1182,11 @@ function tick(){
   $("#nextWhat").textContent=next.w; $("#nextClock").textContent=fmt(target-now); $("#nextAt").textContent=`às ${next.t}${tomorrow?" (amanhã)":""}`;
   const p=Math.min(1,Math.max(0,(minNow-290)/(1320-290)));
   $("#dayFill").style.width=(p*100)+"%"; $("#dayNow").style.left=`calc(${p*100}% - 1px)`;
-  const antes=now<START, c=Math.max(0,(antes?START:END)-now), d=Math.floor(c/DAY);
+  const ens=ensaioAgora(), antes=now<START&&!ens, c=Math.max(0,(antes?START:END)-now), d=Math.floor(c/DAY);
   $("#cycClock").innerHTML=`${d}<small>d</small> ${pad(Math.floor(c%DAY/36e5))}<small>h</small> ${pad(Math.floor(c%36e5/6e4))}<small>m</small>`;
   const cw=curWeekOf(today0()), ML=milesC(); const m=ML.find(x=>x[0]>=cw)||ML[ML.length-1];
   $("#cycLbl").textContent=antes?`Início do ciclo · ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}`:`Fim do ciclo · ${CICLOS[CICLO].fim.split("-").reverse().slice(0,2).join("/")}`;
-  $("#cycSub").textContent=antes?`para começar o Ciclo ${CICLO} · 1º marco: ${ML[0][2]}`:now>END?`Ciclo ${CICLO} encerrado · ${m[2]}`:`${Math.ceil(d/7)} semanas restantes · próximo marco: ${m[2]}`;
+  $("#cycSub").textContent=ens?`Semana 0 · dia ${diasS0().indexOf(key(today0()))+1} de 5 · 1º marco: ${ML[0][2]}`:antes?`para começar o Ciclo ${CICLO} · 1º marco: ${ML[0][2]}`:now>END?`Ciclo ${CICLO} encerrado · ${m[2]}`:`${Math.ceil(d/7)} semanas restantes · próximo marco: ${m[2]}`;
 }
 tick(); setInterval(tick,1000);
 // ================= SELETOR DE CICLO (21/12) =================
@@ -1411,11 +1413,12 @@ function avgLast(f,n=7){ const vs=sortedKeys().map(k=>DIAS[k][f]).filter(v=>type
 
 function renderAll(){
   const t0=today0(), total=Math.round((cFim(CICLO)-START)/DAY), el=Math.min(total,Math.max(0,Math.round((t0-START)/DAY)+1)), cw=curWeekOf(t0);
-  $("#prog").style.width=Math.max(1,el/total*100)+"%";
-  $("#progTxt").textContent= CICLO===2&&noEnsaio(key(t0)) ? `Semana 0 · ensaio, ${lbl(S0.ini)} a ${lbl(S0.fim)} · sem nota e sem placar · o Ciclo 2 começa a contar em ${lbl(CICLOS[2].ini)}`
+  const ens0=ensaioAgora(), dS0=diasS0().indexOf(key(t0))+1, elV=ens0?dS0:el, iniV=ens0?S0.ini:CICLOS[CICLO].ini;
+  $("#prog").style.width=Math.max(1,ens0?dS0/5*100:el/total*100)+"%";
+  $("#progTxt").textContent= ens0 ? `Ciclo 2 · Semana 0 (ensaio) · dia ${dS0} de 5 · ${lbl(S0.ini)} a ${lbl(S0.fim)} · nota e placar a partir de ${lbl(CICLOS[2].ini)}`
     : t0<START ? `Ciclo ${CICLO} começa em ${Math.round((START-t0)/DAY)} ${Math.round((START-t0)/DAY)===1?"dia":"dias"} (${CICLOS[CICLO].txt}) · em preparação`
     : `Dia ${el} de ${total} · Semana ${Math.min(cw,12)} de 12 · ${Math.round(el/total*100)}% do ciclo${cw===13?" · semana 13 (balanço)":""}`;
-  const ks=sortedKeys(), inCycle=ks.filter(k=>k>=CICLOS[CICLO].ini&&k<=CICLOS[CICLO].fim);
+  const ks=sortedKeys(), inCycle=ks.filter(k=>k>=iniV&&k<=(ens0?key(t0):CICLOS[CICLO].fim));
   const camaK=inCycle.filter(k=>DIAS[k].cama); const camaOk=camaK.filter(k=>DIAS[k].cama==="y").length;
   const tel=avgLast("tela"), b3=avgLast("big3Feitos"), b3p=avgLast("big3PFeitos"), notas=inCycle.filter(k=>DIAS[k].nota==="y").length;
   const p21=lastVal("pos21"), peg=avgLast("pegadas"), soc=avgLast("social"), sc=weekScores(), scNow=sc[Math.min(cw,12)-1];
@@ -1423,11 +1426,11 @@ function renderAll(){
     {l:"Noites até 22:00",v:`${camaOk}<small>/ ${camaK.length}</small>`,d:`sequência atual: ${streak("cama")}`,c:camaOk?"up":"flat",dots:camaK.slice(-14).map(k=>DIAS[k].cama)},
     {l:"Tela total",v:tel!=null?dur(tel):"—",d:"média · base 4h52 · meta ≤ 3h",c:tel!=null&&tel<=180?"up":"down"},
     {l:"Big 3 · trabalho | pessoal",v:`${b3!=null?String(Math.round(b3*10)/10).replace(".",","):"—"}<small>|</small> ${b3p!=null?String(Math.round(b3p*10)/10).replace(".",","):"—"}`,d:"média 7 dias · meta ≥ 2 de 3 em cada",c:(b3>=2&&(b3p==null||b3p>=2))?"up":"flat"},
-    {l:"Dias com nota",v:`${notas}<small>/ ${Math.max(el,1)}</small>`,d:"meta 6 de 7",c:notas/Math.max(el,1)>=6/7?"up":"flat"},
+    {l:"Dias com nota",v:`${notas}<small>/ ${Math.max(elV,1)}</small>`,d:"meta 6 de 7",c:notas/Math.max(elV,1)>=6/7?"up":"flat"},
     {l:"Tela após 21:00",v:p21?`${p21.v}<small>min</small>`:"—",d:p21?`${lbl(p21.k)} · meta 0`:"meta 0",c:p21&&p21.v===0?"up":"down"},
     {l:"Pegadas por dia",v:peg!=null?Math.round(peg):"—",d:"média · base 122 · meta < 90",c:peg!=null&&peg<90?"up":"down"},
     {l:"X + Instagram",v:soc!=null?`${Math.round(soc)}<small>min/dia</small>`:"—",d:"base 63 · meta ≤ 30",c:soc!=null&&soc<=30?"up":"down"},
-    {l:"Execução da semana",v:scNow!=null?`${scNow}<small>%</small>`:"—",d:`semana ${Math.min(cw,12)} · meta ≥ 85%`,c:scNow>=85?"up":"flat"},
+    {l:"Execução da semana",v:scNow!=null?`${scNow}<small>%</small>`:"—",d:ens0?`conta a partir de ${lbl(CICLOS[2].ini)}`:`semana ${Math.min(cw,12)} · meta ≥ 85%`,c:scNow>=85?"up":"flat"},
   ];
   $("#kpiNote").textContent=`${inCycle.length} dias registrados no ciclo`;
   $("#kpis").innerHTML=K.map(k=>`<div class="kpi"><span class="eyebrow">${k.l}</span><span class="v num">${k.v}</span><span class="delta ${k.c}">${k.d}</span>${k.dots?`<div class="dots">${k.dots.map(v=>`<i class="${v||""}"></i>`).join("")}</div>`:""}</div>`).join("");
@@ -1435,7 +1438,7 @@ function renderAll(){
   // Ciclo
   let sum=0,cnt=0,hit=0;
   const dm=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}`, WK=Array.from({length:13},(_,i)=>{ const a=i<12?new Date(START.getTime()+i*7*DAY):new Date(END.getTime()+1000), b=i<11?new Date(a.getTime()+6*DAY):i===11?END:new Date(a.getTime()+6*DAY); return [`${dm(a)}–${dm(b)}`, i===5?"meio":i===11?"fim":i===12?"balanço":""]; });
-  $("#weeks").innerHTML=WK.map(([d,tag],i)=>{ const n=i+1, p=n<=12?sc[i]:null, done=n<cw;
+  $("#weeks").style.gridTemplateColumns=`repeat(${CICLO===2?14:13},minmax(64px,1fr))`; $("#weeks").innerHTML=(CICLO===2?`<div class="wk${ens0?" now":""}"><span class="n">S0</span><span class="d">${lbl(S0.ini)}–${lbl(S0.fim)}</span><div class="bar"></div><span class="s num">ensaio</span></div>`:"")+WK.map(([d,tag],i)=>{ const n=i+1, p=n<=12?sc[i]:null, done=n<cw;
     if(p!=null&&done){sum+=p;cnt++;if(p>=85)hit++;}
     const col=p>=85?"var(--good)":p>=65?"var(--warn)":"var(--crit)";
     return `<div class="wk${n===cw?" now":""}"><span class="n">S${n}${tag?`<span class="tag">${tag}</span>`:""}</span><span class="d">${d}</span><div class="bar">${n<13?`<span class="l85"></span>`:""}${p!=null?`<i style="height:${Math.min(100,p)}%;background:${col}"></i>`:""}</div><span class="s num">${n===13?"balanço":p!=null?p+"%"+(n===cw?" · em curso":""):"—"}</span></div>`;}).join("");
@@ -1640,7 +1643,7 @@ function renderHab(){
   const futuro=CICLO>CICLO_VIGENTE, passado=CICLO<CICLO_VIGENTE, fimJan=futuro?new Date(cIni(CICLO).getTime()+9*DAY):passado?new Date(CICLOS[CICLO].fim+"T00:00:00"):today0();
   const days=[]; for(let i=9;i>=0;i--) days.push(key(new Date(fimJan.getTime()-i*DAY)));
   // ciclo 2: o quadro começa na Semana 0 (23/12), sem os dias do ciclo 1; durante a Semana 0 mostra os 5 dias dela
-  if(CICLO===2&&!futuro&&!passado){ const D=noEnsaio(hoje)?[0,1,2,3,4].map(i=>key(new Date(new Date(S0.ini+"T12:00:00").getTime()+i*DAY))):days.filter(k=>k>=S0.ini); days.splice(0,days.length,...D); }
+  if(CICLO===2&&!futuro&&!passado){ const D=noEnsaio(hoje)?diasS0():days.filter(k=>k>=S0.ini); days.splice(0,days.length,...D); }
   const lim7=(futuro||passado)?"9999":key(new Date(today0().getTime()-6*DAY));
   $("#habMsgCiclo").innerHTML = futuro ? `🔭 <b>Ciclo ${CICLO}</b>: primeiros dias, a partir de ${lbl(CICLOS[CICLO].ini)} (sem marcação). <b>Aqui você ajusta o plano:</b> na lista abaixo, ative, pause, edite ou inclua hábitos. Vale a partir de ${lbl(CICLOS[CICLO].ini)} e não muda os hábitos de hoje. Para marcar hoje, use o <b>Ciclo ${CICLO_VIGENTE}</b> no topo.`
     : passado ? `🔒 <b>Ciclo ${CICLO}</b> encerrado em ${lbl(CICLOS[CICLO].fim)}: últimos dias do ciclo, só visualização.` : "";
@@ -1752,6 +1755,7 @@ function renderInd(){
   const futuro=CICLO>CICLO_VIGENTE, passado=CICLO<CICLO_VIGENTE, so=futuro||passado;
   const fimJan=futuro?new Date(cIni(CICLO).getTime()+9*DAY):passado?new Date(CICLOS[CICLO].fim+"T00:00:00"):today0();
   const hoje=key(today0()), days=[]; for(let i=9;i>=0;i--) days.push(key(new Date(fimJan.getTime()-i*DAY)));
+  if(CICLO===2&&!so){ const D=noEnsaio(hoje)?diasS0():days.filter(k=>k>=S0.ini); days.splice(0,days.length,...D); }
   $("#indMsgCiclo").innerHTML = futuro ? `🔭 <b>Ciclo ${CICLO}</b>: primeiros dias, a partir de ${lbl(CICLOS[CICLO].ini)} (só visualização). Para registrar hoje, use o <b>Ciclo ${CICLO_VIGENTE}</b> no topo. As metas (cores) valem para os dois ciclos e podem ser ajustadas em Gerenciar.`
     : passado ? `🔒 <b>Ciclo ${CICLO}</b> encerrado em ${lbl(CICLOS[CICLO].fim)}: últimos dias do ciclo, só visualização.` : "";
   $("#indMsgCiclo").hidden = !so;
@@ -1761,6 +1765,7 @@ function renderInd(){
       const m7=so?null:mediaInd(x,0,6), mAnt=so?null:mediaInd(x,7,13);
       let tend="—", tc="flat"; if(m7!=null&&mAnt!=null&&Math.abs(m7-mAnt)>0.05){ const sobe=m7>mAnt; tend=sobe?"▲":"▼"; tc=(sobe===(x.sentido==="maior"))?"up":"down"; }
       const cels=days.map(k=>{ const v=valorInd(x,k), ed=INDEX===`${k}|${x.id}`;
+        if(!so&&k>hoje) return `<td class="c"><span class="iv auto" aria-disabled="true" title="${lbl(k)}">·</span></td>`;
         if(so) return `<td class="c"><span class="iv auto ${corInd(x,v)}" aria-disabled="true" title="${lbl(k)}">${fmtInd(x,v)||"·"}</span></td>`;
         if(ehCalc(x)) return `<td class="c${k===hoje?" hj":""}"><span class="iv auto ${corInd(x,v)}" aria-disabled="true" title="${lbl(k)}: calculado (acordar − deitar da noite anterior)">${fmtInd(x,v)||"·"}</span></td>`;
         if(ed) return `<td class="c${k===hoje?" hj":""}"><input class="iin" data-k="${k}" data-id="${x.id}" type="${x.tipo==="hora"?"time":"number"}" ${x.tipo==="hora"?"":'step="any" inputmode="decimal"'} value="${v??""}" aria-label="${x.nome} em ${lbl(k)}"></td>`;
