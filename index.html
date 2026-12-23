@@ -435,7 +435,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
 
 <!-- ============ LOGIN ============ -->
 <section class="login" id="login">
-  <p class="eyebrow">Projeto Evolução · Ciclo 1</p>
+  <p class="eyebrow">Projeto Evolução</p>
   <h1>Bloco de 12 semanas</h1>
   <p class="muted" id="loginMsg">Entre com a sua conta Google para ver e registrar os seus dados.</p>
   <div class="row"><button class="btn primary" id="btnLogin">Entrar com Google</button></div>
@@ -514,7 +514,7 @@ footer{color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padd
       </div>
       </div>
       <div class="tcard">
-        <span class="eyebrow">Fim do ciclo · 20/12</span>
+        <span class="eyebrow" id="cycLbl">Fim do ciclo</span>
         <span class="clock" id="cycClock">--</span>
         <span class="muted" id="cycSub" style="font-size:.85rem"></span>
       </div>
@@ -919,7 +919,10 @@ const CICLOS={
   2:{n:2,ini:"2026-12-28",fim:"2027-03-21",txt:"28/12/2026 → 21/03/2027",bal:"22 a 28/03/2027",obra:false,sem:"seg"}, // decisão de 21/12: de segunda a domingo
 };
 const cIni=c=>new Date(CICLOS[c].ini+"T00:00:00"), cFim=c=>new Date(CICLOS[c].fim+"T23:59:59");
-const CICLO_VIGENTE = new Date() >= cIni(2) ? 2 : 1;
+// Semana 0 (pedido de 23/12): ensaio do ciclo 2 de 23 a 27/12. Os hábitos novos já são marcados, mas sem nota do dia, e o placar,
+// o Campeonato e o Desafio só começam em 28/12 (tudo isso conta a partir de CICLOS[2].ini, que não muda).
+const S0={ini:"2026-12-23",fim:"2026-12-27"}, noEnsaio=k=>k>=S0.ini&&k<=S0.fim;
+const CICLO_VIGENTE = new Date() >= new Date(S0.ini+"T00:00:00") ? 2 : 1;
 // a escolha fica salva no aparelho, mas volta ao ciclo vigente quando ele muda (ex.: em 28/12 abre no Ciclo 2)
 let CICLO = (()=>{ try{ const [v,vig]=String(localStorage.getItem("evoCiclo")||"").split("@").map(Number); return CICLOS[v]&&vig===CICLO_VIGENTE?v:CICLO_VIGENTE; }catch(e){ return CICLO_VIGENTE; } })();
 let START = cIni(CICLO), END = cFim(CICLO);
@@ -1180,6 +1183,7 @@ function tick(){
   const antes=now<START, c=Math.max(0,(antes?START:END)-now), d=Math.floor(c/DAY);
   $("#cycClock").innerHTML=`${d}<small>d</small> ${pad(Math.floor(c%DAY/36e5))}<small>h</small> ${pad(Math.floor(c%36e5/6e4))}<small>m</small>`;
   const cw=curWeekOf(today0()), ML=milesC(); const m=ML.find(x=>x[0]>=cw)||ML[ML.length-1];
+  $("#cycLbl").textContent=antes?`Início do ciclo · ${CICLOS[CICLO].ini.split("-").reverse().slice(0,2).join("/")}`:`Fim do ciclo · ${CICLOS[CICLO].fim.split("-").reverse().slice(0,2).join("/")}`;
   $("#cycSub").textContent=antes?`para começar o Ciclo ${CICLO} · 1º marco: ${ML[0][2]}`:now>END?`Ciclo ${CICLO} encerrado · ${m[2]}`:`${Math.ceil(d/7)} semanas restantes · próximo marco: ${m[2]}`;
 }
 tick(); setInterval(tick,1000);
@@ -1254,7 +1258,7 @@ async function carregarFraseMin(k){ if(!UID||MFK===k) return; MFK=k; try{ const 
 $("#mItens").addEventListener("click",async e=>{ const b=e.target.closest("[data-m]"); if(!b||!UID) return;
   const k=key(today0()), id=b.dataset.m, nv=DIAS[k]?.[id]==="y"?null:"y";
   const novo={...(DIAS[k]||{}),[id]:nv}; DIAS[k]=novo; renderMinimo();
-  try{ await setDoc(doc(db,"users",UID,"dias",k),{[id]:nv, notaDia:notaDia(novo,k).nota},{merge:true}); }catch(err){ $("#mSub").textContent="Não salvou: "+err.code; } });
+  try{ await setDoc(doc(db,"users",UID,"dias",k),{[id]:nv, notaDia:noEnsaio(k)?null:notaDia(novo,k).nota},{merge:true}); }catch(err){ $("#mSub").textContent="Não salvou: "+err.code; } });
 let MFT=null;
 $("#mFrase").addEventListener("input",()=>{ $("#mFraseMsg").textContent="escrevendo…"; clearTimeout(MFT); MFT=setTimeout(async()=>{
   const k=key(today0()); try{ const ref=doc(db,"users",UID,"diario",k), s=await getDoc(ref), v={...(s.exists()?s.data():{}),frase:$("#mFrase").value};
@@ -1408,7 +1412,8 @@ function avgLast(f,n=7){ const vs=sortedKeys().map(k=>DIAS[k][f]).filter(v=>type
 function renderAll(){
   const t0=today0(), total=Math.round((cFim(CICLO)-START)/DAY), el=Math.min(total,Math.max(0,Math.round((t0-START)/DAY)+1)), cw=curWeekOf(t0);
   $("#prog").style.width=Math.max(1,el/total*100)+"%";
-  $("#progTxt").textContent= t0<START ? `Ciclo ${CICLO} começa em ${Math.round((START-t0)/DAY)} ${Math.round((START-t0)/DAY)===1?"dia":"dias"} (${CICLOS[CICLO].txt}) · em preparação`
+  $("#progTxt").textContent= CICLO===2&&noEnsaio(key(t0)) ? `Semana 0 · ensaio, ${lbl(S0.ini)} a ${lbl(S0.fim)} · sem nota e sem placar · o Ciclo 2 começa a contar em ${lbl(CICLOS[2].ini)}`
+    : t0<START ? `Ciclo ${CICLO} começa em ${Math.round((START-t0)/DAY)} ${Math.round((START-t0)/DAY)===1?"dia":"dias"} (${CICLOS[CICLO].txt}) · em preparação`
     : `Dia ${el} de ${total} · Semana ${Math.min(cw,12)} de 12 · ${Math.round(el/total*100)}% do ciclo${cw===13?" · semana 13 (balanço)":""}`;
   const ks=sortedKeys(), inCycle=ks.filter(k=>k>=CICLOS[CICLO].ini&&k<=CICLOS[CICLO].fim);
   const camaK=inCycle.filter(k=>DIAS[k].cama); const camaOk=camaK.filter(k=>DIAS[k].cama==="y").length;
@@ -1455,13 +1460,17 @@ function renderAll(){
 
   // Nota do dia (card principal)
   const kHoje=key(t0), nh=notaDia(DIAS[kHoje],kHoje);
-  const kOntem=key(new Date(t0.getTime()-DAY)), no=DIAS[kOntem]?notaDia(DIAS[kOntem],kOntem):null;
+  const kOntem=key(new Date(t0.getTime()-DAY)), no=DIAS[kOntem]&&!noEnsaio(kOntem)?notaDia(DIAS[kOntem],kOntem):null;
   $("#notaV").textContent = DIAS[kHoje] ? nh.nota : "—";
   $("#notaLbl").textContent = `Nota do dia · ${lbl(kHoje)} · em andamento`;
   const dlt = no ? nh.nota-no.nota : null;
   $("#notaDelta").innerHTML = `${dlt!=null?`<span class="${dlt>=0?"up":"down"}">${dlt>=0?"▲ +":"▼ "}${Math.abs(dlt)} vs. ontem (${no.nota})</span> · `:""}<span class="muted">máximo ainda possível: ${nh.possivel}</span>`;
   $("#notaBars").innerHTML = nh.grupos.map(g=>`<div class="nbar"><span>${g.g}</span><span class="tr"><u style="width:${g.pos/g.max*100}%"></u><i style="width:${g.pts/g.max*100}%"></i></span><span class="pt">${String(Math.round(g.pts*10)/10).replace(".",",")}/${g.max}</span></div>`).join("");
-  const sp=[]; for(let i=6;i>=0;i--){ const k=key(new Date(t0.getTime()-i*DAY)); sp.push(DIAS[k]?notaDia(DIAS[k],k).nota:null); }
+  const ens=noEnsaio(kHoje), un=$("#notaV").parentElement.querySelector("small,.u,.of")||$("#notaV").nextElementSibling; if(un) un.style.visibility=ens?"hidden":""; $("#notaSpark").style.visibility=ens?"hidden":"";
+  if(ens){ const hs=HABITOS.filter(h=>h.status==="ativo"&&aplica(h,kHoje)), ft=hs.filter(h=>["y","p","n"].includes(DIAS[kHoje]?.[h.id])).length;
+    $("#notaV").textContent="S0"; $("#notaLbl").textContent=`Semana 0 · ensaio · ${lbl(kHoje)}`; $("#notaBars").innerHTML="";
+    $("#notaDelta").innerHTML=`<b>${ft} de ${hs.length}</b> hábitos registrados hoje · <span class="muted">sem nota até ${lbl(S0.fim)}</span>`; }
+  const sp=[]; for(let i=6;i>=0;i--){ const k=key(new Date(t0.getTime()-i*DAY)); sp.push(DIAS[k]&&!noEnsaio(k)?notaDia(DIAS[k],k).nota:null); }
   const sx=i=>4+i*(112/6), sy=v=>40-v*0.36, spv=sp.map((v,i)=>({v,i})).filter(p=>p.v!=null);
   $("#notaSpark").innerHTML = `<line x1="4" x2="116" y1="${sy(70)}" y2="${sy(70)}" stroke="var(--good)" stroke-dasharray="3 3"/>`+
     (spv.length>1?`<path d="${spv.map((p,k)=>`${k?"L":"M"}${sx(p.i)},${sy(p.v)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`:"")+
@@ -1618,7 +1627,7 @@ async function marcar(k,id){
   if(!UID) return; const atual=DIAS[k]?.[id]||""; const v=ORDER[(ORDER.indexOf(atual)+1)%4]||"";
   const novo={...(DIAS[k]||{}),[id]:v||null};
   DIAS[k]=novo; renderHab(); // resposta imediata na tela
-  try{ await setDoc(doc(db,"users",UID,"dias",k),{[id]:v||null, notaDia:notaDia(novo,k).nota},{merge:true}); }
+  try{ await setDoc(doc(db,"users",UID,"dias",k),{[id]:v||null, notaDia:noEnsaio(k)?null:notaDia(novo,k).nota},{merge:true}); }
   catch(e){ $("#habMsgTab").textContent="Não salvou: "+e.code+". Verifique a conexão."; }
 }
 function renderHab(){
@@ -1630,6 +1639,8 @@ function renderHab(){
   // Ciclo futuro = os primeiros 10 dias dele (só visualização). Ciclo encerrado = os últimos 10 dias dele (congelado, só visualização).
   const futuro=CICLO>CICLO_VIGENTE, passado=CICLO<CICLO_VIGENTE, fimJan=futuro?new Date(cIni(CICLO).getTime()+9*DAY):passado?new Date(CICLOS[CICLO].fim+"T00:00:00"):today0();
   const days=[]; for(let i=9;i>=0;i--) days.push(key(new Date(fimJan.getTime()-i*DAY)));
+  // ciclo 2: o quadro começa na Semana 0 (23/12), sem os dias do ciclo 1; durante a Semana 0 mostra os 5 dias dela
+  if(CICLO===2&&!futuro&&!passado){ const D=noEnsaio(hoje)?[0,1,2,3,4].map(i=>key(new Date(new Date(S0.ini+"T12:00:00").getTime()+i*DAY))):days.filter(k=>k>=S0.ini); days.splice(0,days.length,...D); }
   const lim7=(futuro||passado)?"9999":key(new Date(today0().getTime()-6*DAY));
   $("#habMsgCiclo").innerHTML = futuro ? `🔭 <b>Ciclo ${CICLO}</b>: primeiros dias, a partir de ${lbl(CICLOS[CICLO].ini)} (sem marcação). <b>Aqui você ajusta o plano:</b> na lista abaixo, ative, pause, edite ou inclua hábitos. Vale a partir de ${lbl(CICLOS[CICLO].ini)} e não muda os hábitos de hoje. Para marcar hoje, use o <b>Ciclo ${CICLO_VIGENTE}</b> no topo.`
     : passado ? `🔒 <b>Ciclo ${CICLO}</b> encerrado em ${lbl(CICLOS[CICLO].fim)}: últimos dias do ciclo, só visualização.` : "";
@@ -1642,7 +1653,7 @@ function renderHab(){
     linhas.map(h=>{ const s=(futuro||passado)?{ap:0,seq:"—",taxa:0}:habStats(h), tx=Math.round(s.taxa*100), cor=tx>=90?"var(--good)":tx>=70?"var(--warn)":"var(--crit)";
       const cel=days.map(k=>{ const hj=k===hoje?" hj":"";
         if(!aplica(h,k)) return `<td class="c${hj}"><span class="mk na" title="não se aplica">–</span></td>`;
-        const v=DIAS[k]?.[h.id], [c,t]=SIM2[v]||["u","?"], ed=k>=lim7&&!h.auto;
+        const v=DIAS[k]?.[h.id], [c,t]=SIM2[v]||["u","?"], ed=k>=lim7&&k<=hoje&&!h.auto;
         return `<td class="c${hj}"><span class="mk ${c}${ed?" ed":""}" ${ed?`data-k="${k}" data-id="${h.id}" role="button" tabindex="0" title="${lbl(k)}: toque para alterar"`:""}>${t}</span></td>`; }).join("");
       return `<tr><td>${h.nome}${h.auto?` <span title="marcado automaticamente">🤖</span>`:""}${h.status==="consolidado"?` <span class="kind">✅ consolidado</span>`:""}${h.entrega?` <span class="kind">entrega semanal</span>`:""}${h.mult?` <span class="kind">×${h.mult}</span>`:""}</td>${cel}<td class="r num" style="color:${s.ap?cor:"var(--muted)"}">${s.ap?tx+"%":"—"}</td><td class="r num">${s.seq}</td><td>${s.duas?`<span class="chip crit">⚠ 2×</span>`:""}${s.pronto?`<span class="chip good">consolidando</span>`:""}</td></tr>`; }).join("")}</tbody>`;
   // consolidação automática: 30 dias de acompanhamento e taxa ≥ 90%
@@ -1769,10 +1780,10 @@ async function salvarInd(k,id,bruto){
   const upd={[id]:v};
   // o horário de deitar marca sozinho o hábito "Deitou até 22:00"
   // desde a fase base (09/11) o limite do sono mínimo é 22:30
-  if(id==="deitar" && v && k>=CICLOS[2].ini) upd.cama = minInd(x,v)<=minInd(x,"22:00") ? "y" : minInd(x,v)<=minInd(x,"22:30") ? "p" : "n"; // ciclo 2: até 22:30 vale parcial
+  if(id==="deitar" && v && k>=S0.ini) upd.cama = minInd(x,v)<=minInd(x,"22:00") ? "y" : minInd(x,v)<=minInd(x,"22:30") ? "p" : "n"; // ciclo 2: até 22:30 vale parcial
   else if(id==="deitar" && v) upd.cama = minInd(x,v) <= minInd(x,k>="2026-11-09"&&k<="2026-11-22"?"22:30":"22:00") ? "y" : "n";
   const novo={...(DIAS[k]||{}),...upd}; DIAS[k]=novo; renderInd();
-  try{ await setDoc(doc(db,"users",UID,"dias",k),{...upd, notaDia:notaDia(novo,k).nota},{merge:true});
+  try{ await setDoc(doc(db,"users",UID,"dias",k),{...upd, notaDia:noEnsaio(k)?null:notaDia(novo,k).nota},{merge:true});
     // horas de sono calculadas ficam gravadas no dia em que acordou (para a revisão e para o histórico)
     const kSono = id==="deitar" ? key(new Date(new Date(k+"T12:00:00").getTime()+DAY)) : id==="acordar" ? k : null;
     if(kSono){ const h=calcSono(kSono); await setDoc(doc(db,"users",UID,"dias",kSono),{sonoH:h},{merge:true}); }
@@ -1925,7 +1936,7 @@ const c2Dados = () => C2 || C2_PADRAO;
 // 23/12: o plano aprovado entra sozinho na tabela de hábitos no 1º acesso a partir de 28/12 (não depende do PC)
 let C2APL=false;
 async function aplicarPlanoC2(){
-  if(!UID||!HAB_C2||HAB_C2.aplicadoMs||C2APL||new Date()<cIni(2)) return; C2APL=true;
+  if(!UID||!HAB_C2||HAB_C2.aplicadoMs||C2APL||CICLO_VIGENTE<2) return; C2APL=true;
   try{ const b=writeBatch(db); HAB_C2.habitos.forEach(({id,gatilho,minima,...h})=>b.set(doc(db,"users",UID,"habitos",id),{...h,gatilho:gatilho||null,minima:minima||null},{merge:true}));
     b.set(doc(db,"users",UID,"ciclo","c2plano"),{aplicadoMs:Date.now()},{merge:true}); await b.commit(); }
   catch(e){ C2APL=false; console.error("Plano do ciclo 2:",e); }
@@ -1936,7 +1947,7 @@ function renderPlanoC2(){
   $("#c2Body").innerHTML=at.filter(h=>!h.entrega).map(h=>tr(h,freqTxt(h))).join("")+at.filter(h=>h.entrega).map(h=>tr(h,"entrega · "+freqTxt(h))).join("")
     +L.filter(h=>h.status==="consolidado").map(h=>tr(h,"✅ consolidado")).join("")+L.filter(h=>h.status==="pausado").map(h=>tr(h,"⏸ sai")).join("");
   $("#c2Cnt").style.color=""; $("#c2Cnt").textContent=`${n} de 12 em controle · ${at.length-n} entregas semanais`;
-  $("#c2Form").hidden=true; $("#c2Msg").textContent=HAB_C2.aplicadoMs?"Plano em vigor. Ajustes: aba Hábitos.":"Aprovado em 23/12. Entra sozinho no primeiro acesso a partir de 28/12. Para ativar, pausar ou incluir, use a aba Hábitos com o Ciclo 2 escolhido.";
+  $("#c2Form").hidden=true; $("#c2Msg").textContent=HAB_C2.aplicadoMs?"Plano em vigor. Ajustes: aba Hábitos.":"Aprovado em 23/12. Entra sozinho no primeiro acesso a partir de 23/12. Para ativar, pausar ou incluir, use a aba Hábitos com o Ciclo 2 escolhido.";
 }
 function renderC2Hab(){
   const box=$("#c2Hab"); if(!box) return; box.hidden = CICLO!==2; if(CICLO!==2) return; if(HAB_C2) return renderPlanoC2();
