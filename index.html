@@ -1602,6 +1602,18 @@ function habStats(h){
   const acomp = diasEntre(h.criadoEm||hoje, hoje)+1;
   return { ap, ok, taxa: ap?ok/ap:0, seq:Math.max(0,seq), duas, acomp, pronto: acomp>=30 && ap>=4 && ok/ap>=0.9 };
 }
+// 23/12: com o ciclo 2 escolhido antes de 28/12, a aba Hábitos edita o PLANO (ciclo/c2plano), sem mexer nos hábitos de hoje
+const emPlano = () => CICLO>CICLO_VIGENTE && !!HAB_C2;
+function listaHab(){ if(!emPlano()) return HABITOS; const P=HAB_C2.habitos;
+  return P.map(p=>({...(HABITOS.find(h=>h.id===p.id)||{}),...p})).concat(HABITOS.filter(h=>!P.some(p=>p.id===h.id)).map(h=>({...h,status:"pausado",tatica:null}))); }
+const ativosHab = () => listaHab().filter(h=>h.status==="ativo");
+const iniHab = () => emPlano() ? CICLOS[CICLO].ini : key(today0());
+async function gravaHab(id,mud){ // mud=null exclui do plano
+  if(!emPlano()) return setDoc(doc(db,"users",UID,"habitos",id),mud,{merge:true});
+  const P=HAB_C2.habitos, at=P.find(p=>p.id===id)||listaHab().find(h=>h.id===id)||{id};
+  const novo={...at,...(mud||{})}, L=!mud?P.filter(p=>p.id!==id):P.some(p=>p.id===id)?P.map(p=>p.id===id?novo:p):[...P,novo];
+  await setDoc(doc(db,"users",UID,"ciclo","c2plano"),{habitos:L,atualizadoMs:Date.now()},{merge:true}); HAB_C2={...HAB_C2,habitos:L}; renderHab(); renderC2Hab();
+}
 async function marcar(k,id){
   if(!UID) return; const atual=DIAS[k]?.[id]||""; const v=ORDER[(ORDER.indexOf(atual)+1)%4]||"";
   const novo={...(DIAS[k]||{}),[id]:v||null};
@@ -1611,7 +1623,7 @@ async function marcar(k,id){
 }
 function renderHab(){
   const hoje=key(today0()); if(!HSEL) HSEL=hoje;
-  const ativos=habCiclo(CICLO>CICLO_VIGENTE?CICLO:0).filter(h=>h.status==="ativo"), conta=ativos.filter(contaLim).length;
+  const LH=listaHab(), plano=emPlano(), ativos=ativosHab(), conta=ativos.filter(contaLim).length;
   $("#habLimite").innerHTML = `em controle <b class="num" style="color:${conta>LIMITE_HAB?"var(--crit)":"inherit"}">${conta}</b> / limite ${LIMITE_HAB}${conta>LIMITE_HAB?` · pause ou consolide ${conta-LIMITE_HAB}`:""}`;
   // Quadro como antes: hábitos × últimos 10 dias, com clique na célula (últimos 7 dias) + taxa, sequência e alerta
   // 21/12: a janela segue o ciclo escolhido. Ciclo vigente = últimos 10 dias até hoje (marcação normal).
@@ -1619,37 +1631,38 @@ function renderHab(){
   const futuro=CICLO>CICLO_VIGENTE, passado=CICLO<CICLO_VIGENTE, fimJan=futuro?new Date(cIni(CICLO).getTime()+9*DAY):passado?new Date(CICLOS[CICLO].fim+"T00:00:00"):today0();
   const days=[]; for(let i=9;i>=0;i--) days.push(key(new Date(fimJan.getTime()-i*DAY)));
   const lim7=(futuro||passado)?"9999":key(new Date(today0().getTime()-6*DAY));
-  $("#habMsgCiclo").innerHTML = futuro ? `🔭 <b>Ciclo ${CICLO}</b>: primeiros dias, a partir de ${lbl(CICLOS[CICLO].ini)} (só visualização). Para marcar hoje, use o <b>Ciclo ${CICLO_VIGENTE}</b> no topo. O plano aprovado está na aba Ciclo e entra sozinho no primeiro dia.`
+  $("#habMsgCiclo").innerHTML = futuro ? `🔭 <b>Ciclo ${CICLO}</b>: primeiros dias, a partir de ${lbl(CICLOS[CICLO].ini)} (sem marcação). <b>Aqui você ajusta o plano:</b> na lista abaixo, ative, pause, edite ou inclua hábitos. Vale a partir de ${lbl(CICLOS[CICLO].ini)} e não muda os hábitos de hoje. Para marcar hoje, use o <b>Ciclo ${CICLO_VIGENTE}</b> no topo.`
     : passado ? `🔒 <b>Ciclo ${CICLO}</b> encerrado em ${lbl(CICLOS[CICLO].fim)}: últimos dias do ciclo, só visualização.` : "";
   $("#habMsgCiclo").hidden = !(futuro||passado);
   const SIM2={y:["y","✓"],n:["n","✗"],p:["p","~"]};
   const ordG=Object.fromEntries(GRUPOS.map(([g],i)=>[g,i]));
-  const linhas=ativos.slice().sort((a,b)=>(ordG[a.grupo||"outros"]-ordG[b.grupo||"outros"])||((a.ordem??99)-(b.ordem??99)));
+  const linhas=ativos.slice().sort((a,b)=>(ordG[a.grupo||"outros"]-ordG[b.grupo||"outros"])||((a.ordem??99)-(b.ordem??99)))
+    .concat(LH.filter(h=>h.status==="consolidado")); // consolidados no fim do quadro: dá para marcar, mas ficam fora da nota e do limite
   $("#htable").innerHTML=`<thead><tr><th>Hábito</th>${days.map(k=>`<th class="c${k===hoje?" hj":""}">${lbl(k)}</th>`).join("")}<th class="r">Taxa 30d</th><th class="r">Seq.</th><th></th></tr></thead><tbody>${
     linhas.map(h=>{ const s=(futuro||passado)?{ap:0,seq:"—",taxa:0}:habStats(h), tx=Math.round(s.taxa*100), cor=tx>=90?"var(--good)":tx>=70?"var(--warn)":"var(--crit)";
       const cel=days.map(k=>{ const hj=k===hoje?" hj":"";
         if(!aplica(h,k)) return `<td class="c${hj}"><span class="mk na" title="não se aplica">–</span></td>`;
         const v=DIAS[k]?.[h.id], [c,t]=SIM2[v]||["u","?"], ed=k>=lim7&&!h.auto;
         return `<td class="c${hj}"><span class="mk ${c}${ed?" ed":""}" ${ed?`data-k="${k}" data-id="${h.id}" role="button" tabindex="0" title="${lbl(k)}: toque para alterar"`:""}>${t}</span></td>`; }).join("");
-      return `<tr><td>${h.nome}${h.auto?` <span title="marcado automaticamente">🤖</span>`:""}${h.entrega?` <span class="kind">entrega semanal</span>`:""}${h.mult?` <span class="kind">×${h.mult}</span>`:""}</td>${cel}<td class="r num" style="color:${s.ap?cor:"var(--muted)"}">${s.ap?tx+"%":"—"}</td><td class="r num">${s.seq}</td><td>${s.duas?`<span class="chip crit">⚠ 2×</span>`:""}${s.pronto?`<span class="chip good">consolidando</span>`:""}</td></tr>`; }).join("")}</tbody>`;
+      return `<tr><td>${h.nome}${h.auto?` <span title="marcado automaticamente">🤖</span>`:""}${h.status==="consolidado"?` <span class="kind">✅ consolidado</span>`:""}${h.entrega?` <span class="kind">entrega semanal</span>`:""}${h.mult?` <span class="kind">×${h.mult}</span>`:""}</td>${cel}<td class="r num" style="color:${s.ap?cor:"var(--muted)"}">${s.ap?tx+"%":"—"}</td><td class="r num">${s.seq}</td><td>${s.duas?`<span class="chip crit">⚠ 2×</span>`:""}${s.pronto?`<span class="chip good">consolidando</span>`:""}</td></tr>`; }).join("")}</tbody>`;
   // consolidação automática: 30 dias de acompanhamento e taxa ≥ 90%
   // do ciclo 2 em diante, tática não consolida sozinha: ela sairia da conta e mudaria as semanas já fechadas
   hAtivos().filter(h=>!h.auto && !KONS.has(h.id) && !(CICLO_VIGENTE>1 && (h.tatica||h.entrega))).forEach(h=>{ const s=habStats(h); if(s.pronto && UID){ KONS.add(h.id);
     setDoc(doc(db,"users",UID,"habitos",h.id),{status:"consolidado",consolidadoEm:hoje,taxaConsolidacao:Math.round(s.taxa*100),checks:{}},{merge:true}); } });
   // quadro de consolidados com o check semanal "manteve?"
-  const cons=HABITOS.filter(h=>h.status==="consolidado");
+  const cons=LH.filter(h=>h.status==="consolidado");
   const sems=[]; for(let i=3;i>=0;i--) sems.push(semanaDe(key(new Date(today0().getTime()-i*7*DAY))));
   $("#habCons").innerHTML = cons.length ? cons.map(h=>{ const ck=h.checks||{};
     const ult2=sems.slice(0,3).slice(-2).map(s=>ck[s]); const alerta=ult2.length===2 && ult2.every(v=>v==="n");
     return `<div class="cons"><span><b>${h.nome}</b><br><span class="kind">consolidado em ${dataBR(h.consolidadoEm)} com ${h.taxaConsolidacao??"—"}% · ${freqTxt(h)}</span>${alerta?`<br><span class="late">⚠ 2 semanas sem manter: sugiro reincluir</span>`:""}</span>
-      <span class="wk4">${sems.map((s,i)=>`<button type="button" class="${ck[s]||""}" data-hab="${h.id}" data-sem="${s}" title="semana de ${dataBR(s)}">${i===3?"esta":dataBR(s)} ${ck[s]==="y"?"✓":ck[s]==="n"?"✗":"?"}</button>`).join("")}</span>
+      <span class="wk4">${sems.map((s,i)=>`<button type="button"${plano?" disabled":""} class="${ck[s]||""}" data-hab="${h.id}" data-sem="${s}" title="semana de ${dataBR(s)}">${i===3?"esta":dataBR(s)} ${ck[s]==="y"?"✓":ck[s]==="n"?"✗":"?"}</button>`).join("")}</span>
       <button type="button" class="btn" data-reincluir="${h.id}">Reincluir</button></div>`; }).join("")
     : `<p class="muted" style="font-size:.88rem">Nenhum ainda. Um hábito entra aqui sozinho depois de 30 dias de acompanhamento com taxa ≥ 90% (ex.: 27 de 30 dias aplicáveis).</p>`;
   // lista de gerenciamento
   const st={ativo:"on",pausado:"base",consolidado:"good"};
-  $("#habLista").innerHTML = HABITOS.slice().sort((a,b)=>(a.status>b.status?1:-1)||(a.ordem??99)-(b.ordem??99)).map(h=>`<tr><td>${h.nome}${h.auto?" 🤖":""}</td><td style="white-space:nowrap">${(GRUPOS.find(g=>g[0]===h.grupo)||["","✨ Outros"])[1]}</td><td>${freqTxt(h)}</td><td class="r num">${h.peso||0}</td><td>${h.tatica||""}</td><td><span class="pill ${st[h.status]||"base"}">${h.status}</span></td>
+  $("#habLista").innerHTML = LH.slice().sort((a,b)=>(a.status>b.status?1:-1)||(a.ordem??99)-(b.ordem??99)).map(h=>`<tr><td>${h.nome}${h.auto?" 🤖":""}</td><td style="white-space:nowrap">${(GRUPOS.find(g=>g[0]===h.grupo)||["","✨ Outros"])[1]}</td><td>${freqTxt(h)}</td><td class="r num">${h.peso||0}</td><td>${h.tatica||""}</td><td><span class="pill ${st[h.status]||"base"}">${h.status}</span></td>
     <td class="r" style="white-space:nowrap"><button type="button" class="btn" data-editar="${h.id}" style="padding:4px 10px">Editar</button> ${h.status==="consolidado"?"":`<button type="button" class="btn" data-pausar="${h.id}" style="padding:4px 10px">${h.status==="pausado"?"Ativar":"Pausar"}</button>`}
-      ${h.auto?"":`<button type="button" class="btn" data-excluir="${h.id}" style="padding:4px 10px;color:var(--crit)">${EXCL===h.id?"Confirmar exclusão":"Excluir"}</button>`}</td></tr>`).join("");
+      ${h.auto||(plano&&HABITOS.some(x=>x.id===h.id))?"":`<button type="button" class="btn" data-excluir="${h.id}" style="padding:4px 10px;color:var(--crit)">${EXCL===h.id?"Confirmar exclusão":"Excluir"}</button>`}</td></tr>`).join("");
 }
 // eventos da aba Hábitos
 $("#htable").addEventListener("click",e=>{ const s=e.target.closest(".mk.ed"); if(s) marcar(s.dataset.k,s.dataset.id); });
@@ -1658,7 +1671,9 @@ $("#habCons").addEventListener("click",async e=>{
   const w=e.target.closest("[data-sem]"); const r=e.target.closest("[data-reincluir]"); if(!UID) return;
   if(w){ const h=HABITOS.find(x=>x.id===w.dataset.hab); const at=(h.checks||{})[w.dataset.sem]||""; const nv=at===""?"y":at==="y"?"n":"";
     await setDoc(doc(db,"users",UID,"habitos",h.id),{checks:{[w.dataset.sem]:nv||null}},{merge:true}); }
-  if(r){ KONS.add(r.dataset.reincluir); await setDoc(doc(db,"users",UID,"habitos",r.dataset.reincluir),{status:"ativo",reincluidoEm:key(today0()),criadoEm:key(today0())},{merge:true}); }
+  if(r){ KONS.add(r.dataset.reincluir); 
+    if(ativosHab().filter(contaLim).length>=LIMITE_HAB){ $("#habMsg").textContent=`Limite de ${LIMITE_HAB} em controle: pause outro antes.`; return; }
+    await gravaHab(r.dataset.reincluir,{status:"ativo",reincluidoEm:key(today0()),criadoEm:iniHab()}); }
 });
 $("#habGrupo").innerHTML = GRUPOS.map(([g,t])=>`<option value="${g}">${t}</option>`).join("");
 $("#habDiasSel").innerHTML = DSEM.map((l,i)=>`<label class="dchk on"><input type="checkbox" value="${i}" checked>${l}</label>`).join("");
@@ -1670,15 +1685,15 @@ $("#habCancelar").addEventListener("click",()=>{ formHab(null); $("#habMsg").tex
 $("#habLista").addEventListener("click",async e=>{
   const ed=e.target.closest("[data-editar]"), pz=e.target.closest("[data-pausar]"), ex=e.target.closest("[data-excluir]"); if(!UID) return;
   // excluir em dois toques: o primeiro pede confirmação; as marcações já feitas ficam no histórico dos dias
-  if(ex){ const id=ex.dataset.excluir, h=HABITOS.find(x=>x.id===id);
+  if(ex){ const id=ex.dataset.excluir, h=listaHab().find(x=>x.id===id);
     if(EXCL!==id){ EXCL=id; renderHab(); $("#habMsg").textContent=`Toque em "Confirmar exclusão" para excluir "${h.nome}". Prefere guardar o histórico? Use Pausar.`; clearTimeout(EXCLT); EXCLT=setTimeout(()=>{ EXCL=null; renderHab(); },6000); return; }
     EXCL=null; clearTimeout(EXCLT);
-    try{ await deleteDoc(doc(db,"users",UID,"habitos",id)); $("#habMsg").textContent=`"${h.nome}" excluído.`; } catch(err){ $("#habMsg").textContent="Não excluiu: "+err.code; }
+    try{ if(emPlano()) await gravaHab(id,null); else await deleteDoc(doc(db,"users",UID,"habitos",id)); $("#habMsg").textContent=`"${h.nome}" excluído.`; } catch(err){ $("#habMsg").textContent="Não excluiu: "+err.code; }
     return; }
-  if(ed){ formHab(HABITOS.find(h=>h.id===ed.dataset.editar)); $("#habNome").focus(); }
-  if(pz){ const h=HABITOS.find(x=>x.id===pz.dataset.pausar); const novo=h.status==="pausado"?"ativo":"pausado";
-    if(novo==="ativo" && hAtivos().filter(contaLim).length>=LIMITE_HAB){ $("#habMsg").textContent=`Limite de ${LIMITE_HAB} em controle: pause outro antes.`; return; }
-    await setDoc(doc(db,"users",UID,"habitos",h.id),{status:novo,...(novo==="ativo"?{criadoEm:key(today0())}:{})},{merge:true}); }
+  if(ed){ formHab(listaHab().find(h=>h.id===ed.dataset.editar)); $("#habNome").focus(); }
+  if(pz){ const h=listaHab().find(x=>x.id===pz.dataset.pausar); const novo=h.status==="pausado"?"ativo":"pausado";
+    if(novo==="ativo" && contaLim(h) && ativosHab().filter(contaLim).length>=LIMITE_HAB){ $("#habMsg").textContent=`Limite de ${LIMITE_HAB} em controle: pause outro antes.`; return; }
+    try{ await gravaHab(h.id,{status:novo,...(novo==="ativo"?{criadoEm:iniHab()}:{})}); $("#habMsg").textContent=`"${h.nome}" ${novo==="ativo"?"ativado":"pausado"}${emPlano()?" no plano do ciclo 2":""}.`; }catch(err){ $("#habMsg").textContent="Não salvou: "+err.code; } }
 });
 $("#habForm").addEventListener("submit",async e=>{
   e.preventDefault(); if(!UID) return;
@@ -1687,11 +1702,11 @@ $("#habForm").addEventListener("submit",async e=>{
   if(!dias.length){ $("#habMsg").textContent="Escolha pelo menos um dia."; return; }
   let id=$("#habId").value; const novo=!id;
   if(novo){ id=nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,30)||"hab";
-    if(HABITOS.some(h=>h.id===id)) id+="_"+Date.now().toString(36).slice(-4);
-    if(hAtivos().filter(contaLim).length>=LIMITE_HAB){ $("#habMsg").innerHTML=`<span class="late">Limite de ${LIMITE_HAB} hábitos em controle. Pause um antes de incluir (Kaizen: um de cada vez).</span>`; return; } }
+    if(listaHab().some(h=>h.id===id)) id+="_"+Date.now().toString(36).slice(-4);
+    if(ativosHab().filter(contaLim).length>=LIMITE_HAB){ $("#habMsg").innerHTML=`<span class="late">Limite de ${LIMITE_HAB} hábitos em controle. Pause um antes de incluir (Kaizen: um de cada vez).</span>`; return; } }
   const dados={nome,grupo:$("#habGrupo").value,dias,peso:Number($("#habPeso").value)||0,tatica:$("#habTat").value.trim()||null};
-  if(novo) Object.assign(dados,{status:"ativo",auto:false,criadoEm:key(today0()),ordem:HABITOS.length});
-  try{ await setDoc(doc(db,"users",UID,"habitos",id),dados,{merge:true}); $("#habMsg").textContent=novo?`"${nome}" incluído.`:"Alterações salvas."; formHab(null); }
+  if(novo) Object.assign(dados,{status:"ativo",auto:false,criadoEm:iniHab(),ordem:listaHab().length});
+  try{ await gravaHab(id,dados); $("#habMsg").textContent=novo?`"${nome}" incluído.`:"Alterações salvas."; formHab(null); }
   catch(err){ $("#habMsg").textContent="Não salvou: "+err.code; }
 });
 
@@ -1921,7 +1936,7 @@ function renderPlanoC2(){
   $("#c2Body").innerHTML=at.filter(h=>!h.entrega).map(h=>tr(h,freqTxt(h))).join("")+at.filter(h=>h.entrega).map(h=>tr(h,"entrega · "+freqTxt(h))).join("")
     +L.filter(h=>h.status==="consolidado").map(h=>tr(h,"✅ consolidado")).join("")+L.filter(h=>h.status==="pausado").map(h=>tr(h,"⏸ sai")).join("");
   $("#c2Cnt").style.color=""; $("#c2Cnt").textContent=`${n} de 12 em controle · ${at.length-n} entregas semanais`;
-  $("#c2Form").hidden=true; $("#c2Msg").textContent=HAB_C2.aplicadoMs?"Plano em vigor. Ajustes: aba Hábitos.":"Aprovado em 23/12. Entra sozinho no primeiro acesso a partir de 28/12.";
+  $("#c2Form").hidden=true; $("#c2Msg").textContent=HAB_C2.aplicadoMs?"Plano em vigor. Ajustes: aba Hábitos.":"Aprovado em 23/12. Entra sozinho no primeiro acesso a partir de 28/12. Para ativar, pausar ou incluir, use a aba Hábitos com o Ciclo 2 escolhido.";
 }
 function renderC2Hab(){
   const box=$("#c2Hab"); if(!box) return; box.hidden = CICLO!==2; if(CICLO!==2) return; if(HAB_C2) return renderPlanoC2();
